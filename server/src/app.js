@@ -18,6 +18,10 @@
 //   POST /api/host/settings     -> { locked?, waitingRoom?, passcode? (null clears) }
 //   POST /api/host/admit        -> { id } | { all: true }   let people in from the waiting room
 //   POST /api/host/deny         -> { id }
+//   GET  /api/host/recording    -> { available, active, recordings: [{ file, size, created, url }] }
+//   POST /api/host/record       -> { on }                  start/stop cloud recording (LiveKit Egress)
+//
+// Recordings download via short-lived signed links: GET /api/recordings/:file?exp=&sig=
 //   POST /api/host/mute         -> { identity, trackSid }  mute someone's microphone
 //   POST /api/host/mute-all     -> mute every microphone except the host's
 //   POST /api/host/remove       -> { identity }            remove someone from the meeting
@@ -29,9 +33,9 @@
 // It's stateless (survives restarts) and can't be guessed without the API secret.
 import express from 'express';
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, promises as fsp } from 'node:fs';
 import path from 'node:path';
-import { AccessToken, TokenVerifier, TrackSource } from 'livekit-server-sdk';
+import { AccessToken, EncodedFileOutput, TokenVerifier, TrackSource } from 'livekit-server-sdk';
 import { RoomStore } from './rooms.js';
 
 export const ROOM_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
@@ -73,8 +77,21 @@ function parseMetadata(raw) {
  * @param {string} [opts.publicUrl]  LiveKit URL for browsers
  * @param {object} [opts.roomService] RoomServiceClient (or a test double)
  * @param {string} [opts.webDist]    built web client to serve
+ * @param {object} [opts.egress]     EgressClient (or a test double); enables recording
+ * @param {string} [opts.recordingsDir] where Egress writes MP4s (as seen by this server)
+ * @param {string} [opts.egressOutDir]  the same folder as seen by the Egress container
  */
-export function createApp({ apiKey, apiSecret, publicUrl = '', roomService, webDist, store = new RoomStore() }) {
+export function createApp({
+  apiKey,
+  apiSecret,
+  publicUrl = '',
+  roomService,
+  webDist,
+  store = new RoomStore(),
+  egress,
+  recordingsDir,
+  egressOutDir = '/out',
+}) {
   const verifier = new TokenVerifier(apiKey, apiSecret);
 
   async function issueToken(room, name, isHost) {
@@ -148,6 +165,25 @@ export function createApp({ apiKey, apiSecret, publicUrl = '', roomService, webD
       console.error('token error', err);
       res.status(500).json({ error: 'Could not create a meeting token.' });
     }
+  });
+
+  // ---- recordings download (signed, short-lived links; no login needed to click them) ----
+  const REC_RE = /^[a-z0-9][a-z0-9-]{2,63}-[0-9A-Za-z_.:-]{1,40}\.mp4$/;
+  const sign = (file, exp) => createHmac('sha256', apiSecret).update(`rec:${file}:${exp}`).digest('base64url');
+  const signedUrl = (file) => {
+    const exp = Date.now() + 15 * 60 * 1000;
+    return `/api/recordings/${encodeURIComponent(file)}?exp=${exp}&sig=${sign(file, exp)}`;
+  };
+  app.get('/api/recordings/:file', (req, res) => {
+    const file = String(req.params.file);
+    const exp = Number(req.query.exp);
+    if (!recordingsDir || !REC_RE.test(file) || path.basename(file) !== file) return res.status(404).json({ error: 'Not found.' });
+    if (!(exp > Date.now()) || !safeEqual(String(req.query.sig || ''), sign(file, exp))) {
+      return res.status(403).json({ error: 'This download link has expired. Get a new one from the meeting.' });
+    }
+    res.download(path.join(recordingsDir, file), file, (err) => {
+      if (err && !res.headersSent) res.status(404).json({ error: 'Not found.' });
+    });
   });
 
   app.delete('/api/lobby/:id', (req, res) => res.json({ ok: store.cancel(String(req.params.id)) }));
@@ -225,6 +261,61 @@ export function createApp({ apiKey, apiSecret, publicUrl = '', roomService, webD
       res.json({ lowered: results.filter((r) => r.status === 'fulfilled').length });
     } catch (err) {
       fail(res, err, 'lower hands');
+    }
+  });
+
+  // ---- recording ----
+  const activeEgress = async (room) =>
+    (await egress.listEgress({ roomName: room, active: true })).filter((e) => !e.endedAt || Number(e.endedAt) === 0);
+
+  async function listRecordings(room) {
+    if (!recordingsDir) return [];
+    let names = [];
+    try {
+      names = await fsp.readdir(recordingsDir);
+    } catch {
+      return [];
+    }
+    const mine = names.filter((n) => n.startsWith(`${room}-`) && REC_RE.test(n));
+    const out = [];
+    for (const file of mine) {
+      try {
+        const st = await fsp.stat(path.join(recordingsDir, file));
+        if (st.isFile()) out.push({ file, size: st.size, created: st.mtimeMs, url: signedUrl(file) });
+      } catch {
+        /* vanished */
+      }
+    }
+    return out.sort((a, b) => b.created - a.created);
+  }
+
+  host.get('/recording', async (req, res) => {
+    if (!egress) return res.json({ available: false, active: false, recordings: [] });
+    try {
+      const active = (await activeEgress(req.hostCtx.room)).length > 0;
+      res.json({ available: true, active, recordings: await listRecordings(req.hostCtx.room) });
+    } catch (err) {
+      fail(res, err, 'check recordings');
+    }
+  });
+
+  host.post('/record', async (req, res) => {
+    if (!egress) return res.status(503).json({ error: 'Recording isn\'t set up on this server. See the README.' });
+    const room = req.hostCtx.room;
+    const on = req.body?.on === true;
+    try {
+      const active = await activeEgress(room);
+      if (on) {
+        if (active.length) return res.json({ active: true });
+        const output = new EncodedFileOutput({ filepath: `${egressOutDir}/${room}-{time}.mp4` });
+        await egress.startRoomCompositeEgress(room, output, { layout: 'grid' });
+        return res.json({ active: true });
+      }
+      await Promise.allSettled(active.map((e) => egress.stopEgress(e.egressId)));
+      res.json({ active: false });
+    } catch (err) {
+      console.error('recording failed', err?.message || err);
+      res.status(502).json({ error: on ? "Couldn't start recording. Is the Egress service running?" : "Couldn't stop recording." });
     }
   });
 
