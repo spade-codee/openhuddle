@@ -1,0 +1,24 @@
+{
+  "name": "openhuddle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "OpenHuddle: an open-source video meeting app (Zoom alternative) built on LiveKit.",
+  "license": "MIT",
+  "workspaces": [
+    "server",
+    "web",
+    "desktop"
+  ],
+  "scripts": {
+    "dev:livekit": "livekit-server --dev --bind 0.0.0.0",
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "start": "npm run start -w server",
+    "desktop": "npm run start -w desktop",
+    "desktop:dist": "npm run dist -w desktop"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
