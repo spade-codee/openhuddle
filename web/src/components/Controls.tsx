@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, useRoomContext, useTrackToggle } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, ScreenIcon, SmileIcon } from './Icons';
+import { CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
+import type { RecordingControls } from './useRecording';
 import { apiCall } from '../lib';
 import { useMeeting } from './MeetingContext';
 import { REACTIONS } from './Reactions';
@@ -14,9 +15,15 @@ const mod = isMac ? '⌘' : 'Ctrl';
 // Phones and some browsers can't share their screen.
 const canShareScreen = typeof navigator !== 'undefined' && !!navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices;
 
-type Props = { chatOpen: boolean; unread: number; onToggleChat: () => void; onReact: (emoji: string) => void };
+type Props = {
+  chatOpen: boolean;
+  unread: number;
+  onToggleChat: () => void;
+  onReact: (emoji: string) => void;
+  recording: RecordingControls;
+};
 
-export default function Controls({ chatOpen, unread, onToggleChat, onReact }: Props) {
+export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording }: Props) {
   const room = useRoomContext();
   const { token } = useMeeting();
   const { localParticipant } = useLocalParticipant();
@@ -82,7 +89,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact }: Pr
 
   return (
     <footer className="controls">
-      {error && <div className="toast">{error}</div>}
+      {(error || recording.error) && <div className="toast">{error || recording.error}</div>}
       {settings && <DeviceSettings onClose={() => setSettings(false)} blur={blur} />}
       <button
         className={`round ${mic.enabled ? '' : 'off'}`}
@@ -150,6 +157,18 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact }: Pr
         <ChatIcon />
         {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
       </button>
+      {recording.available && (
+        <button
+          className={`round ${recording.active ? 'recording' : ''}`}
+          onClick={recording.toggle}
+          disabled={recording.busy}
+          title={recording.active ? 'Stop recording' : 'Record this meeting'}
+          aria-pressed={recording.active}
+          aria-label={recording.active ? 'Stop recording' : 'Start recording'}
+        >
+          <RecordIcon />
+        </button>
+      )}
       <button className={`round ${settings ? 'active' : ''}`} onClick={() => setSettings((s) => !s)} title="Audio & video settings" aria-label="Audio and video settings">
         <GearIcon />
       </button>
