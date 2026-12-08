@@ -11,6 +11,8 @@ Web app + desktop app (macOS, Windows, Linux), powered by the open-source **Live
 - Mute / camera toggles (⌘/Ctrl+D, ⌘/Ctrl+E), speaker / mic / camera switching mid-call
 - Screen sharing (with tab/system audio where the browser allows) — spotlight layout with a camera strip
 - In-call chat with unread badge (messages live only for the call; nothing is stored)
+- Host controls: whoever starts the meeting is host — mute someone, mute all, remove people, lock the meeting
+- People panel with mic status and host badge
 - Reconnect banner, rejoin screen
 - Desktop app with server picker and locked-down camera/mic permissions
 
@@ -48,7 +50,7 @@ npm install
 # Terminal 1: media server (dev mode uses key "devkey" / secret "secret")
 livekit-server --dev --bind 0.0.0.0
 
-# Terminal 2: app server (token API)
+# Terminal 2: app server (token API + host controls)
 npm run dev:server
 
 # Terminal 3: web UI with hot reload
@@ -107,6 +109,12 @@ You need a Linux VPS (2 vCPU / 4 GB is plenty to start; Hetzner, DigitalOcean, e
 
 Logs: `docker compose -f deploy/docker-compose.yml logs -f`
 
+## Tests
+
+```bash
+npm test -w server     # token + host-control API tests (no LiveKit needed)
+```
+
 ## How it works
 
 ```
@@ -115,12 +123,14 @@ Browser / Desktop app ──HTTPS──► app server  (/api/token signs a LiveK
         └──WebRTC (UDP)──► LiveKit SFU ──► forwards each person's video/audio to the others
 ```
 - Simulcast + adaptive streaming: each viewer only receives the resolution its tile needs.
+- **Who is host?** "New meeting" returns a host key (an HMAC of the room code, signed with your API secret) that's saved in that browser. Joining with it puts `{"host": true}` in your LiveKit token metadata, which participants can't change. Host actions go through the app server, which checks that token before calling LiveKit.
 - The server never stores meetings; rooms are created when the first person joins and disappear 5 min after the last one leaves.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
+| Host buttons say "Host controls need LIVEKIT_API_URL" or fail | The app server can't reach LiveKit's API. Locally it uses `http://127.0.0.1:7880`; set `LIVEKIT_API_URL` if LiveKit runs elsewhere. |
 | "Couldn't connect to the media server" | LiveKit isn't running, or `LIVEKIT_PUBLIC_URL` is wrong. Locally, run `livekit-server --dev --bind 0.0.0.0`. |
 | Connected but no video between people on different networks | UDP 50000–60000 / TCP 7881 blocked by the firewall. |
 | Camera works on localhost but not on another device | Browsers require HTTPS outside localhost — use the production setup. |
@@ -129,7 +139,7 @@ Browser / Desktop app ──HTTPS──► app server  (/api/token signs a LiveK
 
 ## Roadmap (next steps)
 
-1. Host controls (mute all, remove participant), waiting room, meeting passwords
+1. Waiting room, meeting passwords, co-hosts
 2. Accounts + scheduled meetings + calendar invites
 3. Recording (LiveKit Egress), raise hand, reactions, background blur
 4. Mobile apps (React Native, LiveKit SDK)
