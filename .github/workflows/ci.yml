@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install (skip Electron binary download)
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: Type-check and build web client
+        run: npm run build -w web
+      - name: Syntax-check server and desktop
+        run: |
+          node --check server/src/index.js
+          node --check desktop/main.js
+          node --check desktop/preload.js
+      - name: Smoke-test token API
+        run: |
+          node server/src/index.js &
+          for i in $(seq 1 20); do curl -sf localhost:3000/api/health && break; sleep 0.5; done
+          curl -sf localhost:3000/api/new-room | grep -q '"room"'
+          curl -sf -XPOST localhost:3000/api/token -H 'content-type: application/json' \
+            -d '{"room":"ci-test-room","name":"CI"}' | grep -q '"token"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -XPOST localhost:3000/api/token -H 'content-type: application/json' -d '{"room":"../x","name":"CI"}')" = 400
