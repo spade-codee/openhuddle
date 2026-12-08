@@ -162,3 +162,16 @@ export function colorFor(id: string) {
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 360;
   return `hsl(${h} 45% 38%)`;
 }
+
+/** True inside the OpenHuddle desktop app (it tags its user agent). */
+export const inDesktopApp = typeof navigator !== 'undefined' && /OpenHuddleDesktop\//.test(navigator.userAgent);
+
+/** Only offer "Open in desktop app" on computers, not phones/tablets. */
+export const onDesktopOS =
+  typeof navigator !== 'undefined' && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+
+export function desktopLink(room: string, passcode?: string | null) {
+  const q = new URLSearchParams({ server: location.origin });
+  if (passcode) q.set('pwd', passcode);
+  return `openhuddle://join/${room}?${q}`;
+}
