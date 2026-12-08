@@ -1,16 +1,25 @@
-// Bottom control bar: mic, camera, device settings, leave. Shortcuts: Ctrl/Cmd+D mic, Ctrl/Cmd+E camera.
+// Bottom control bar: mic, camera, screen share, chat, device settings, leave.
+// Shortcuts: Ctrl/Cmd+D mic, Ctrl/Cmd+E camera.
 import { useEffect, useState } from 'react';
 import { useMediaDeviceSelect, useRoomContext, useTrackToggle } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { CamIcon, CamOffIcon, GearIcon, LeaveIcon, MicIcon, MicOffIcon } from './Icons';
+import { CamIcon, CamOffIcon, ChatIcon, GearIcon, LeaveIcon, MicIcon, MicOffIcon, ScreenIcon } from './Icons';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? '⌘' : 'Ctrl';
+// Phones and some browsers can't share their screen.
+const canShareScreen = typeof navigator !== 'undefined' && !!navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices;
 
-export default function Controls() {
+type Props = { chatOpen: boolean; unread: number; onToggleChat: () => void };
+
+export default function Controls({ chatOpen, unread, onToggleChat }: Props) {
   const room = useRoomContext();
   const mic = useTrackToggle({ source: Track.Source.Microphone });
   const cam = useTrackToggle({ source: Track.Source.Camera });
+  const screen = useTrackToggle({
+    source: Track.Source.ScreenShare,
+    captureOptions: { audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'include' },
+  });
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState('');
 
@@ -18,7 +27,9 @@ export default function Controls() {
     try {
       setError('');
       await t.toggle();
-    } catch {
+    } catch (e) {
+      // Closing the browser's screen picker without choosing is not an error worth showing.
+      if ((e as Error)?.name === 'NotAllowedError' && what === 'screen') return;
       setError(`Couldn't turn on your ${what}. Check browser permissions.`);
     }
   }
@@ -62,6 +73,28 @@ export default function Controls() {
         aria-label={cam.enabled ? 'Turn off camera' : 'Turn on camera'}
       >
         {cam.enabled ? <CamIcon /> : <CamOffIcon />}
+      </button>
+      {canShareScreen && (
+        <button
+          className={`round ${screen.enabled ? 'active' : ''}`}
+          onClick={() => toggle(screen, 'screen')}
+          disabled={screen.pending}
+          title={screen.enabled ? 'Stop sharing' : 'Share screen'}
+          aria-pressed={screen.enabled}
+          aria-label={screen.enabled ? 'Stop sharing your screen' : 'Share your screen'}
+        >
+          <ScreenIcon />
+        </button>
+      )}
+      <button
+        className={`round ${chatOpen ? 'active' : ''}`}
+        onClick={onToggleChat}
+        title="Chat"
+        aria-pressed={chatOpen}
+        aria-label={unread ? `Chat, ${unread} unread` : 'Chat'}
+      >
+        <ChatIcon />
+        {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
       </button>
       <button className={`round ${settings ? 'active' : ''}`} onClick={() => setSettings((s) => !s)} title="Audio & video settings" aria-label="Audio and video settings">
         <GearIcon />

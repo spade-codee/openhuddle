@@ -1,4 +1,6 @@
-// Responsive gallery view: picks the column count that makes 16:9 tiles as large as possible.
+// Video layout.
+// - Gallery: picks the column count that makes 16:9 tiles as large as possible.
+// - Spotlight: when someone shares their screen, it fills the stage and cameras move to a side strip.
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
   TrackReferenceOrPlaceholder,
@@ -10,7 +12,7 @@ import {
 } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { colorFor, initials } from '../lib';
-import { MicOffIcon } from './Icons';
+import { MicOffIcon, ScreenIcon } from './Icons';
 
 const GAP = 10;
 const MIN_TILE_W = 180;
@@ -30,65 +32,109 @@ function bestLayout(n: number, w: number, h: number) {
   return best;
 }
 
-export default function Grid() {
-  const tracks = useTracks([{ source: Track.Source.Camera, withPlaceholder: true }], { onlySubscribed: false });
-  const box = useRef<HTMLDivElement>(null);
+function useSize() {
+  const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 450 });
-
   useLayoutEffect(() => {
-    const el = box.current;
+    const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  return [ref, size] as const;
+}
 
-  // You first, then everyone else in join order.
-  const sorted = [...tracks].sort((a, b) => {
-    if (a.participant.isLocal !== b.participant.isLocal) return a.participant.isLocal ? -1 : 1;
-    return (a.participant.joinedAt?.getTime() ?? 0) - (b.participant.joinedAt?.getTime() ?? 0);
-  });
+const byJoinOrder = (a: TrackReferenceOrPlaceholder, b: TrackReferenceOrPlaceholder) => {
+  if (a.participant.isLocal !== b.participant.isLocal) return a.participant.isLocal ? -1 : 1;
+  return (a.participant.joinedAt?.getTime() ?? 0) - (b.participant.joinedAt?.getTime() ?? 0);
+};
 
-  const { cols, tileW } = bestLayout(Math.max(1, sorted.length), size.w, size.h);
+export default function Grid() {
+  const tracks = useTracks(
+    [
+      { source: Track.Source.Camera, withPlaceholder: true },
+      { source: Track.Source.ScreenShare, withPlaceholder: false },
+    ],
+    { onlySubscribed: false },
+  );
+  const [box, size] = useSize();
 
+  const cameras = tracks.filter((t) => t.source === Track.Source.Camera).sort(byJoinOrder);
+  // Show the most recent share first (remote shares before your own, so you don't stare at yourself).
+  const shares = tracks
+    .filter((t) => t.source === Track.Source.ScreenShare && isTrackReference(t))
+    .sort((a, b) => Number(a.participant.isLocal) - Number(b.participant.isLocal));
+
+  if (shares.length > 0) {
+    const [main, ...otherShares] = shares;
+    const strip = [...otherShares, ...cameras];
+    const stripW = Math.min(260, Math.max(160, size.w * 0.2));
+    return (
+      <main className="grid-wrap spotlight" ref={box}>
+        <div className="spot-main">
+          <Tile trackRef={main} width={Math.max(200, size.w - stripW - GAP)} fit />
+        </div>
+        <div className="spot-strip" style={{ width: stripW }}>
+          {strip.map((t) => (
+            <Tile key={`${t.participant.identity}:${t.source}`} trackRef={t} width={stripW} />
+          ))}
+        </div>
+      </main>
+    );
+  }
+
+  const { cols, tileW } = bestLayout(Math.max(1, cameras.length), size.w, size.h);
   return (
     <main className="grid-wrap" ref={box}>
       <div className="grid" style={{ gridTemplateColumns: `repeat(${cols}, ${tileW}px)`, gap: GAP }}>
-        {sorted.map((t) => (
-          <Tile key={`${t.participant.identity}`} trackRef={t} width={tileW} />
+        {cameras.map((t) => (
+          <Tile key={`${t.participant.identity}:${t.source}`} trackRef={t} width={tileW} />
         ))}
       </div>
-      {sorted.length === 1 && <p className="alone">You're the only one here. Copy the invite link to bring people in.</p>}
+      {cameras.length === 1 && <p className="alone">You're the only one here. Copy the invite link to bring people in.</p>}
     </main>
   );
 }
 
-function Tile({ trackRef, width }: { trackRef: TrackReferenceOrPlaceholder; width: number }) {
+function Tile({ trackRef, width, fit }: { trackRef: TrackReferenceOrPlaceholder; width: number; fit?: boolean }) {
   const p = trackRef.participant;
+  const isScreen = trackRef.source === Track.Source.ScreenShare;
   const speaking = useIsSpeaking(p);
-  const camMuted = useIsMuted(trackRef);
+  const videoMuted = useIsMuted(trackRef);
   const micMuted = useIsMuted({ participant: p, source: Track.Source.Microphone });
   const name = p.name || p.identity;
-  const showVideo = isTrackReference(trackRef) && !camMuted;
+  const showVideo = isTrackReference(trackRef) && !videoMuted;
 
   return (
-    <div className={`tile ${speaking ? 'speaking' : ''}`} style={{ width, height: (width * 9) / 16 }} data-identity={p.identity}>
+    <div
+      className={`tile ${speaking && !isScreen ? 'speaking' : ''} ${isScreen ? 'screen' : ''}`}
+      style={fit ? { width: '100%', height: '100%' } : { width, height: (width * 9) / 16 }}
+      data-identity={p.identity}
+      data-source={trackRef.source}
+    >
       {showVideo ? (
-        <VideoTrack trackRef={trackRef} className={p.isLocal ? 'mirror' : ''} />
+        <VideoTrack trackRef={trackRef} className={p.isLocal && !isScreen ? 'mirror' : ''} />
       ) : (
-        <div className="avatar" style={{ background: colorFor(p.identity), fontSize: Math.max(18, width / 8) }}>
+        <div className="avatar" style={{ background: colorFor(p.identity), fontSize: Math.max(16, width / 8) }}>
           {initials(name)}
         </div>
       )}
+      {isScreen && p.isLocal && <div className="self-share-note">You're sharing your screen</div>}
       <div className="nameplate">
-        {micMuted && (
-          <span className="muted-mic" aria-label="Microphone off">
-            <MicOffIcon size={14} />
+        {isScreen ? (
+          <span className="screen-label" aria-hidden>
+            <ScreenIcon size={14} />
           </span>
+        ) : (
+          micMuted && (
+            <span className="muted-mic" aria-label="Microphone off">
+              <MicOffIcon size={14} />
+            </span>
+          )
         )}
         <span>
-          {name}
-          {p.isLocal ? ' (You)' : ''}
+          {isScreen ? `${p.isLocal ? 'Your' : `${name}'s`} screen` : `${name}${p.isLocal ? ' (You)' : ''}`}
         </span>
       </div>
     </div>

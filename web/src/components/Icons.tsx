@@ -69,3 +69,19 @@ export const Logo = ({ size = 28 }: P) => (
     <path d="M42 28l10-6v20l-10-6z" fill="#fff" />
   </svg>
 );
+export const ScreenIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <rect x="2.5" y="4" width="19" height="13" rx="2" />
+    <path d="M8 21h8M12 17v4M9 10.5l3-3 3 3M12 7.5v6" />
+  </svg>
+);
+export const ChatIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.8A8 8 0 1 1 21 12z" />
+  </svg>
+);
+export const SendIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" />
+  </svg>
+);
