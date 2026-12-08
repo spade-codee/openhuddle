@@ -1,0 +1,9 @@
+# Caddy gets HTTPS certificates automatically.
+# Both domains must point (DNS A record) at this server before you start.
+{$APP_DOMAIN} {
+	reverse_proxy 127.0.0.1:3000
+}
+
+{$LIVEKIT_DOMAIN} {
+	reverse_proxy 127.0.0.1:7880
+}
