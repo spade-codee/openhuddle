@@ -8,6 +8,9 @@ rtc:
   port_range_start: 50000
   port_range_end: 60000
   use_external_ip: true
+# Redis lets LiveKit talk to the recording service (Egress).
+redis:
+  address: 127.0.0.1:6379
 room:
   empty_timeout: 300
   max_participants: 100

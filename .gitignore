@@ -4,3 +4,4 @@ desktop/dist/
 .env
 *.log
 *.tsbuildinfo
+deploy/recordings/
