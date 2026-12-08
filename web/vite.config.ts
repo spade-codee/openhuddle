@@ -1,0 +1,13 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+// In dev, the Vite server (5173) proxies /api to the app server (3000).
+export default defineConfig({
+  plugins: [react()],
+  build: { chunkSizeWarningLimit: 1200 },
+  server: {
+    host: true,
+    port: 5173,
+    proxy: { '/api': 'http://localhost:3000' },
+  },
+});

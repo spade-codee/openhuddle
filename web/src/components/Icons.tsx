@@ -1,0 +1,71 @@
+// Minimal inline icon set (stroke icons, 24px grid).
+type P = { size?: number };
+const base = (size = 22) => ({
+  width: size,
+  height: size,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  'aria-hidden': true,
+});
+
+export const MicIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+  </svg>
+);
+export const MicOffIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M15 9.3V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.9 2.3M19 11a7 7 0 0 1-1.2 3.9M5 11a7 7 0 0 0 11 5.7M12 18v3M3 3l18 18" />
+  </svg>
+);
+export const CamIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <rect x="3" y="6" width="13" height="12" rx="3" />
+    <path d="M16 10.5l5-3v9l-5-3z" />
+  </svg>
+);
+export const CamOffIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M16 16v1a1 1 0 0 1-1 1H6a3 3 0 0 1-3-3V9a3 3 0 0 1 2-2.8M9 6h4a3 3 0 0 1 3 3v1.5l5-3v9M3 3l18 18" />
+  </svg>
+);
+export const LeaveIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M3 14.5c5-4.7 13-4.7 18 0l-2.2 2.3-3.3-1.5v-2.7a12 12 0 0 0-7 0v2.7l-3.3 1.5z" />
+  </svg>
+);
+export const LinkIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+  </svg>
+);
+export const GearIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+  </svg>
+);
+export const UsersIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6" />
+  </svg>
+);
+export const PlusIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <rect x="3" y="6" width="13" height="12" rx="3" />
+    <path d="M16 10.5l5-3v9l-5-3zM9.5 9v6M6.5 12h6" />
+  </svg>
+);
+export const Logo = ({ size = 28 }: P) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+    <rect width="64" height="64" rx="16" fill="var(--accent)" />
+    <rect x="12" y="20" width="28" height="24" rx="6" fill="#fff" />
+    <path d="M42 28l10-6v20l-10-6z" fill="#fff" />
+  </svg>
+);
