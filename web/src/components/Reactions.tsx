@@ -73,12 +73,13 @@ export function useNotices() {
   const room = useRoomContext();
   const [notices, setNotices] = useState<Notice[]>([]);
 
+  const push = useCallback((text: string, ms = 4000) => {
+    const id = nextId++;
+    setNotices((n) => [...n.slice(-3), { id, text }]);
+    setTimeout(() => setNotices((n) => n.filter((x) => x.id !== id)), ms);
+  }, []);
+
   useEffect(() => {
-    const push = (text: string) => {
-      const id = nextId++;
-      setNotices((n) => [...n.slice(-3), { id, text }]);
-      setTimeout(() => setNotices((n) => n.filter((x) => x.id !== id)), 4000);
-    };
     const nameOf = (p: Participant) => p.name || p.identity;
 
     const onAttrs = (changed: Record<string, string>, p: Participant) => {
@@ -98,9 +99,9 @@ export function useNotices() {
       room.off(RoomEvent.ParticipantConnected, onJoin);
       room.off(RoomEvent.ParticipantDisconnected, onLeave);
     };
-  }, [room]);
+  }, [room, push]);
 
-  return notices;
+  return { notices, push };
 }
 
 export function Notices({ notices }: { notices: Notice[] }) {

@@ -1,25 +1,41 @@
-// Participants panel. Everyone sees who's here; the host also gets mute / remove / mute all / lock.
-import { useEffect, useState } from 'react';
+// Participants panel. Everyone sees who's here; the host also gets mute / remove / mute all,
+// meeting security (lock, waiting room, passcode) and the waiting-room queue.
+import { useState } from 'react';
 import { useParticipants } from '@livekit/components-react';
 import { Participant, Track } from 'livekit-client';
 import { colorFor, handRaisedAt, hostCall, initials, isHostMetadata } from '../lib';
 import { MicIcon, MicOffIcon } from './Icons';
+import type { HostControls } from './useHostSettings';
 
-type Props = { token: string; isHost: boolean; onClose: () => void };
+type Props = { token: string; isHost: boolean; host: HostControls; onClose: () => void };
 
-export default function People({ token, isHost, onClose }: Props) {
+function randomPasscode() {
+  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  const r = crypto.getRandomValues(new Uint32Array(8));
+  return Array.from(r, (n) => a[n % a.length]).join('');
+}
+
+function Toggle(p: { label: string; hint: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="switch row-switch">
+      <span className="switch-text">
+        {p.label}
+        <small className="muted">{p.hint}</small>
+      </span>
+      <input type="checkbox" checked={p.checked} disabled={p.disabled} onChange={(e) => p.onChange(e.target.checked)} />
+      <span className="track" aria-hidden />
+    </label>
+  );
+}
+
+export default function People({ token, isHost, host, onClose }: Props) {
   const participants = useParticipants();
-  const [locked, setLocked] = useState(false);
+  const s = host.settings;
+  const lobby = s?.lobby ?? [];
+  const [pcDraft, setPcDraft] = useState('');
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isHost) return;
-    hostCall<{ locked: boolean }>(token, 'status')
-      .then((s) => setLocked(s.locked))
-      .catch(() => {});
-  }, [isHost, token]);
 
   async function run(key: string, fn: () => Promise<unknown>, done?: string) {
     setBusy(key);
@@ -54,45 +70,114 @@ export default function People({ token, isHost, onClose }: Props) {
       </div>
 
       {isHost && (
-        <div className="host-tools">
-          <button
-            className="btn ghost small"
-            disabled={busy === 'mute-all' || participants.length < 2}
-            onClick={() =>
-              run('mute-all', async () => {
-                const r = await hostCall<{ muted: number }>(token, 'mute-all', {});
-                setNote(r.muted ? `Muted ${r.muted} ${r.muted === 1 ? 'person' : 'people'}.` : 'Everyone else is already muted.');
-              })
-            }
-          >
-            <MicOffIcon size={16} /> Mute all
-          </button>
-          {raisedCount > 0 && (
+        <>
+          <div className="host-tools">
             <button
               className="btn ghost small"
-              disabled={busy === 'lower-hands'}
-              onClick={() => run('lower-hands', () => hostCall(token, 'lower-hands', {}), 'All hands lowered.')}
+              disabled={busy === 'mute-all' || participants.length < 2}
+              onClick={() =>
+                run('mute-all', async () => {
+                  const r = await hostCall<{ muted: number }>(token, 'mute-all', {});
+                  setNote(r.muted ? `Muted ${r.muted} ${r.muted === 1 ? 'person' : 'people'}.` : 'Everyone else is already muted.');
+                })
+              }
             >
-              ✋ Lower all ({raisedCount})
+              <MicOffIcon size={16} /> Mute all
             </button>
-          )}
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={locked}
-              disabled={busy === 'lock'}
-              onChange={(e) => {
-                const next = e.target.checked;
-                run('lock', async () => {
-                  const r = await hostCall<{ locked: boolean }>(token, 'lock', { locked: next });
-                  setLocked(r.locked);
-                }, next ? 'Meeting locked. No one new can join.' : 'Meeting unlocked.');
-              }}
+            {raisedCount > 0 && (
+              <button
+                className="btn ghost small"
+                disabled={busy === 'lower-hands'}
+                onClick={() => run('lower-hands', () => hostCall(token, 'lower-hands', {}), 'All hands lowered.')}
+              >
+                ✋ Lower all ({raisedCount})
+              </button>
+            )}
+          </div>
+
+          <div className="security">
+            <Toggle
+              label="Lock meeting"
+              hint="No one new can join"
+              checked={!!s?.locked}
+              disabled={!s || busy === 'lock'}
+              onChange={(v) => run('lock', () => host.update({ locked: v }), v ? 'Meeting locked. No one new can join.' : 'Meeting unlocked.')}
             />
-            <span className="track" aria-hidden />
-            Lock meeting
-          </label>
-        </div>
+            <Toggle
+              label="Waiting room"
+              hint="You admit each person"
+              checked={!!s?.waitingRoom}
+              disabled={!s || busy === 'waiting'}
+              onChange={(v) =>
+                run('waiting', () => host.update({ waitingRoom: v }), v ? 'Waiting room on. New guests wait for you.' : 'Waiting room off. Anyone waiting was let in.')
+              }
+            />
+            <div className="passcode-row">
+              {s?.passcode ? (
+                <>
+                  <span>
+                    Passcode <code>{s.passcode}</code>
+                  </span>
+                  <button className="linkish" disabled={busy === 'pc'} onClick={() => run('pc', () => host.update({ passcode: null }), 'Passcode removed.')}>
+                    Remove
+                  </button>
+                </>
+              ) : (
+                <form
+                  className="passcode-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const v = pcDraft.trim();
+                    if (v) run('pc', () => host.update({ passcode: v }).then(() => setPcDraft('')), 'Passcode set. The invite link now includes it.');
+                  }}
+                >
+                  <input
+                    placeholder="Set a passcode"
+                    value={pcDraft}
+                    maxLength={20}
+                    onChange={(e) => setPcDraft(e.target.value.replace(/[^A-Za-z0-9]/g, ''))}
+                    aria-label="New passcode"
+                  />
+                  <button className="btn ghost small" type="submit" disabled={pcDraft.length < 4 || busy === 'pc'}>
+                    Set
+                  </button>
+                  <button className="linkish" type="button" onClick={() => setPcDraft(randomPasscode())}>
+                    Generate
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+
+          {lobby.length > 0 && (
+            <div className="lobby">
+              <div className="lobby-head">
+                <strong>Waiting to join ({lobby.length})</strong>
+                {lobby.length > 1 && (
+                  <button className="btn primary small" disabled={busy === 'admit-all'} onClick={() => run('admit-all', () => host.admit('all'))}>
+                    Admit all
+                  </button>
+                )}
+              </div>
+              <ul className="people-list">
+                {lobby.map((e) => (
+                  <li key={e.id} className="person">
+                    <span className="mini-avatar lg" style={{ background: colorFor(e.id) }}>
+                      {initials(e.name)}
+                    </span>
+                    <span className="person-name">{e.name}</span>
+                    <button className="btn primary small" disabled={busy === `admit:${e.id}`} onClick={() => run(`admit:${e.id}`, () => host.admit(e.id))}>
+                      Admit
+                    </button>
+                    <button className="linkish" disabled={busy === `deny:${e.id}`} onClick={() => run(`deny:${e.id}`, () => host.deny(e.id))}>
+                      Deny
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
       )}
       {note && <p className="panel-note">{note}</p>}
 
