@@ -25,8 +25,8 @@ jobs:
           node --check server/src/index.js
           node --check desktop/main.js
           node --check desktop/preload.js
-      - name: Server unit tests
-        run: npm test -w server --if-present
+      - name: Unit tests (every workspace that has them)
+        run: npm test --workspaces --if-present
       - name: Smoke-test token API
         run: |
           node server/src/index.js &
