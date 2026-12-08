@@ -314,3 +314,23 @@ span.chip { cursor: default; }
   background: #3a2f12; color: #ffd27a; border: 1px solid #6b5520; padding: 8px 14px; border-radius: 10px; font-size: .9rem;
 }
 .lobby-banner:hover { border-color: #f5b83d; }
+
+/* ---------- speaker view / pin / pages ---------- */
+.tile.fit video { object-fit: contain; background: #000; }
+.pin-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 3; width: 32px; height: 32px; border-radius: 8px; border: 0;
+  background: rgba(0, 0, 0, .55); cursor: pointer; font-size: .95rem; opacity: 0; transition: opacity .15s;
+}
+.tile:hover .pin-btn, .pin-btn:focus-visible, .pin-btn.on { opacity: 1; }
+.pin-btn.on { background: var(--accent); }
+@media (hover: none) { .pin-btn { opacity: .8; } }
+.pager { display: flex; gap: 16px; align-items: center; justify-content: center; height: 44px; font-size: .9rem; }
+.pager .linkish:disabled { opacity: .35; cursor: default; }
+.seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: 4px 12px; border-radius: 999px; font-size: .82rem; cursor: pointer; }
+.seg button.on { background: var(--panel-2); color: var(--text); }
+@media (max-width: 640px) {
+  .seg { display: none; } /* phones: gallery only, pin a tile for focus */
+  .header-right .chip:first-of-type { font-size: 0; gap: 0; } /* icon-only invite button */
+  .header-right .chip:first-of-type svg { width: 18px; height: 18px; }
+}

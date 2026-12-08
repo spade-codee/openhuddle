@@ -3,7 +3,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { LiveKitRoom, RoomAudioRenderer, useChat, useConnectionState, useParticipants } from '@livekit/components-react';
 import { ConnectionState, DisconnectReason, RoomOptions, VideoPresets } from 'livekit-client';
 import { ApiError, JoinChoices, cancelLobby, fetchToken, livekitUrl, meetingLink, passcodeFromUrl, pollLobby, prefs } from '../lib';
-import Grid from './Grid';
+import Grid, { Layout } from './Grid';
 import Controls from './Controls';
 import Chat from './Chat';
 import People from './People';
@@ -187,6 +187,11 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
     push(names.length === 1 ? `🚪 ${names[0]} is waiting to join` : `🚪 ${names.length} people are waiting to join`, 6000),
   );
   const waiting = host.settings?.lobby.length ?? 0;
+  const [layout, setLayout] = useState<Layout>(prefs.get('layout') === 'speaker' ? 'speaker' : 'gallery');
+  const chooseLayout = (l: Layout) => {
+    setLayout(l);
+    prefs.set('layout', l);
+  };
 
   useEffect(() => {
     if (chatOpen) setSeen(chatMessages.length);
@@ -200,6 +205,8 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
         isHost={isHost}
         passcode={host.settings?.passcode ?? null}
         waiting={waiting}
+        layout={layout}
+        onLayout={chooseLayout}
         peopleOpen={side === 'people'}
         onPeople={() => toggle('people')}
       />
@@ -211,7 +218,7 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
       <ConnectionBanner />
       <div className="stage">
         <div className="stage-main">
-          <Grid />
+          <Grid layout={layout} />
           <ReactionLayer bubbles={bubbles} />
           <Notices notices={notices} />
         </div>
@@ -228,10 +235,12 @@ function MeetingHeader(props: {
   isHost: boolean;
   passcode: string | null;
   waiting: number;
+  layout: Layout;
+  onLayout: (l: Layout) => void;
   peopleOpen: boolean;
   onPeople: () => void;
 }) {
-  const { room, isHost, passcode, waiting, peopleOpen, onPeople } = props;
+  const { room, isHost, passcode, waiting, layout, onLayout, peopleOpen, onPeople } = props;
   const participants = useParticipants();
   const [copied, setCopied] = useState(false);
 
@@ -252,6 +261,14 @@ function MeetingHeader(props: {
         {isHost && <span className="tag">You're the host</span>}
       </div>
       <div className="header-right">
+        <div className="seg" role="group" aria-label="Layout">
+          <button className={layout === 'gallery' ? 'on' : ''} onClick={() => onLayout('gallery')} aria-pressed={layout === 'gallery'}>
+            Gallery
+          </button>
+          <button className={layout === 'speaker' ? 'on' : ''} onClick={() => onLayout('speaker')} aria-pressed={layout === 'speaker'}>
+            Speaker
+          </button>
+        </div>
         <button className="chip" onClick={copy} title="Copy meeting link">
           <LinkIcon size={16} /> {copied ? 'Link copied' : 'Copy invite link'}
         </button>
