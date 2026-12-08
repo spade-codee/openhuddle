@@ -14,19 +14,39 @@ async function json<T>(res: Response): Promise<T> {
   return body as T;
 }
 
+/** Starts a meeting. The host key that makes you its host is remembered on this device. */
 export async function createRoomCode(): Promise<string> {
-  const { room } = await json<{ room: string }>(await fetch('/api/new-room'));
+  const { room, hostKey } = await json<{ room: string; hostKey: string }>(await fetch('/api/new-room'));
+  prefs.set(`host:${room}`, hostKey);
   return room;
 }
 
-export async function fetchToken(room: string, name: string): Promise<string> {
+export async function fetchToken(room: string, name: string): Promise<{ token: string; host: boolean }> {
   const res = await fetch('/api/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ room, name }),
+    body: JSON.stringify({ room, name, hostKey: prefs.get(`host:${room}`) || undefined }),
   });
-  const { token } = await json<{ token: string }>(res);
-  return token;
+  return json<{ token: string; host: boolean }>(res);
+}
+
+/** Host-only actions. The server checks the token says you're the host of this room. */
+export async function hostCall<T = unknown>(token: string, action: string, body?: object): Promise<T> {
+  const res = await fetch(`/api/host/${action}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return json<T>(res);
+}
+
+/** Host flag comes from token metadata, which only the server can set. */
+export function isHostMetadata(metadata?: string) {
+  try {
+    return !!JSON.parse(metadata || '{}')?.host;
+  } catch {
+    return false;
+  }
 }
 
 /** LiveKit URL: from the server config, otherwise same host on port 7880. */

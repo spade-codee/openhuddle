@@ -11,7 +11,7 @@ import {
   useTracks,
 } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { colorFor, initials } from '../lib';
+import { colorFor, initials, isHostMetadata } from '../lib';
 import { MicOffIcon, ScreenIcon } from './Icons';
 
 const GAP = 10;
@@ -136,6 +136,7 @@ function Tile({ trackRef, width, fit }: { trackRef: TrackReferenceOrPlaceholder;
         <span>
           {isScreen ? `${p.isLocal ? 'Your' : `${name}'s`} screen` : `${name}${p.isLocal ? ' (You)' : ''}`}
         </span>
+        {!isScreen && isHostMetadata(p.metadata) && <span className="tag">Host</span>}
       </div>
     </div>
   );

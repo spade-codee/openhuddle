@@ -5,7 +5,7 @@ import Meeting from './components/Meeting';
 import Left from './components/Left';
 import { JoinChoices, roomFromPath } from './lib';
 
-type Stage = { kind: 'prejoin' } | { kind: 'meeting'; choices: JoinChoices } | { kind: 'left'; choices: JoinChoices };
+type Stage = { kind: 'prejoin' } | { kind: 'meeting'; choices: JoinChoices } | { kind: 'left'; choices: JoinChoices; message?: string };
 
 export default function App() {
   const [room, setRoom] = useState<string | null>(roomFromPath());
@@ -30,8 +30,8 @@ export default function App() {
     case 'prejoin':
       return <PreJoin room={room} onJoin={(choices) => setStage({ kind: 'meeting', choices })} />;
     case 'meeting':
-      return <Meeting room={room} choices={stage.choices} onLeave={() => setStage({ kind: 'left', choices: stage.choices })} />;
+      return <Meeting room={room} choices={stage.choices} onLeave={(message) => setStage({ kind: 'left', choices: stage.choices, message })} />;
     case 'left':
-      return <Left room={room} onRejoin={() => setStage({ kind: 'meeting', choices: stage.choices })} />;
+      return <Left room={room} message={stage.message} onRejoin={() => setStage({ kind: 'meeting', choices: stage.choices })} />;
   }
 }

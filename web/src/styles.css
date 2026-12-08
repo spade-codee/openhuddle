@@ -130,7 +130,7 @@ span.chip { cursor: default; }
   position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; max-width: calc(100% - 20px);
   background: rgba(0, 0, 0, .55); backdrop-filter: blur(6px); padding: 4px 10px; border-radius: 8px; font-size: .85rem;
 }
-.nameplate span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nameplate > span:not(.tag):not(.muted-mic):not(.screen-label) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .muted-mic { color: #ff8a8d; display: inline-flex; }
 .alone { color: var(--muted); margin: 16px 0 0; text-align: center; }
 
@@ -177,7 +177,7 @@ span.chip { cursor: default; }
 }
 
 /* ---------- chat ---------- */
-.chat {
+.chat, .side-panel {
   width: 340px; flex-shrink: 0; margin-right: 18px; display: flex; flex-direction: column; min-height: 0;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
 }
@@ -209,6 +209,32 @@ span.chip { cursor: default; }
 @media (max-width: 900px) {
   /* chat becomes an overlay on small screens */
   .stage { position: relative; }
-  .chat { position: absolute; inset: 0 12px 0 auto; width: min(360px, calc(100% - 24px)); margin-right: 0; z-index: 8; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  .chat, .side-panel { position: absolute; inset: 0 12px 0 auto; width: min(360px, calc(100% - 24px)); margin-right: 0; z-index: 8; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
   .spot-strip { display: none; }
 }
+
+/* ---------- people / host controls ---------- */
+.tag {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600;
+  background: rgba(47, 107, 255, .18); color: #9db8ff; border: 1px solid rgba(47, 107, 255, .35); vertical-align: middle;
+}
+.chip.on { border-color: var(--accent); background: rgba(47, 107, 255, .15); }
+.btn.small { padding: 7px 12px; font-size: .85rem; border-radius: 8px; }
+.host-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.panel-note { margin: 0; padding: 10px 16px; font-size: .85rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+.switch { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; cursor: pointer; user-select: none; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .track { width: 34px; height: 20px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); position: relative; transition: background .15s; }
+.switch .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
+.switch input:checked + .track::after { transform: translateX(14px); background: #fff; }
+.switch input:focus-visible + .track { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+.people-list { list-style: none; margin: 0; padding: 6px 0; overflow-y: auto; flex: 1; }
+.person { display: flex; align-items: center; gap: 10px; padding: 8px 16px; flex-wrap: wrap; }
+.person:hover { background: rgba(255, 255, 255, .03); }
+.mini-avatar.lg { width: 32px; height: 32px; font-size: .75rem; flex-shrink: 0; }
+.person-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
+.person-mic { display: inline-flex; color: var(--muted); }
+.person-mic.off { color: #ff8a8d; }
+.person-actions { display: flex; gap: 12px; width: 100%; padding-left: 42px; font-size: .82rem; }
+.danger-text { color: #ff8a8d !important; font-weight: 600; }
