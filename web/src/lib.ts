@@ -30,15 +30,21 @@ export async function fetchToken(room: string, name: string): Promise<{ token: s
   return json<{ token: string; host: boolean }>(res);
 }
 
-/** Host-only actions. The server checks the token says you're the host of this room. */
-export async function hostCall<T = unknown>(token: string, action: string, body?: object): Promise<T> {
-  const res = await fetch(`/api/host/${action}`, {
+/** Authenticated call with your meeting token (e.g. 'me/hand', 'host/mute'). */
+export async function apiCall<T = unknown>(token: string, path: string, body?: object): Promise<T> {
+  const res = await fetch(`/api/${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return json<T>(res);
 }
+
+/** Host-only actions. The server checks the token says you're the host of this room. */
+export const hostCall = <T = unknown>(token: string, action: string, body?: object) => apiCall<T>(token, `host/${action}`, body);
+
+/** Raised-hand attribute holds the time the hand went up ('' when lowered). */
+export const handRaisedAt = (attributes?: Readonly<Record<string, string>>) => Number(attributes?.hand || 0);
 
 /** Host flag comes from token metadata, which only the server can set. */
 export function isHostMetadata(metadata?: string) {

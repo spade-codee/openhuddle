@@ -7,6 +7,8 @@ import Grid from './Grid';
 import Controls from './Controls';
 import Chat from './Chat';
 import People from './People';
+import { MeetingContext } from './MeetingContext';
+import { Notices, ReactionLayer, useNotices, useReactions } from './Reactions';
 import { LinkIcon, Logo, UsersIcon } from './Icons';
 
 type Props = { room: string; choices: JoinChoices; onLeave: (message?: string) => void };
@@ -70,7 +72,9 @@ export default function Meeting({ room, choices, onLeave }: Props) {
       onError={(e) => console.error('[openhuddle]', e)}
       onMediaDeviceFailure={() => console.warn('[openhuddle] camera or microphone unavailable')}
     >
-      <MeetingBody room={room} token={conn.token} isHost={conn.host} />
+      <MeetingContext.Provider value={{ room, token: conn.token, isHost: conn.host }}>
+        <MeetingBody room={room} token={conn.token} isHost={conn.host} />
+      </MeetingContext.Provider>
       <RoomAudioRenderer />
     </LiveKitRoom>
   );
@@ -83,6 +87,8 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
   const chatOpen = side === 'chat';
   const [seen, setSeen] = useState(0);
   const toggle = (s: Side) => setSide((cur) => (cur === s ? null : s));
+  const { bubbles, react } = useReactions();
+  const notices = useNotices();
 
   useEffect(() => {
     if (chatOpen) setSeen(chatMessages.length);
@@ -94,11 +100,15 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
       <MeetingHeader room={room} isHost={isHost} peopleOpen={side === 'people'} onPeople={() => toggle('people')} />
       <ConnectionBanner />
       <div className="stage">
-        <Grid />
+        <div className="stage-main">
+          <Grid />
+          <ReactionLayer bubbles={bubbles} />
+          <Notices notices={notices} />
+        </div>
         {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} />}
         {side === 'people' && <People token={token} isHost={isHost} onClose={() => setSide(null)} />}
       </div>
-      <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => toggle('chat')} />
+      <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => toggle('chat')} onReact={react} />
     </>
   );
 }

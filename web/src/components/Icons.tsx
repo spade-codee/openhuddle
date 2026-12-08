@@ -85,3 +85,15 @@ export const SendIcon = ({ size }: P) => (
     <path d="M21 3L10 14M21 3l-7 18-4-7-7-4z" />
   </svg>
 );
+export const HandIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M18 11V6.5a1.5 1.5 0 0 0-3 0V11M15 10.5v-6a1.5 1.5 0 0 0-3 0v6M12 10V5a1.5 1.5 0 0 0-3 0v7" />
+    <path d="M18 8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1.2a7 7 0 0 1-5-2.1L4.4 16.4a1.6 1.6 0 0 1 2.3-2.3L9 16.3V12" />
+  </svg>
+);
+export const SmileIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" />
+  </svg>
+);
