@@ -19,4 +19,5 @@ All notable changes to this project are documented here. This project follows [S
 - Scheduled meetings with .ics, Google and Outlook invites (#11)
 - Repository docs, screenshots and community files (#12)
 - Breakout rooms (#13)
+- Background noise removal with RNNoise (closes #16)
 - Playwright end-to-end tests, release pipeline (desktop installers + GHCR image), desktop auto-update (#14)

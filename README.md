@@ -47,6 +47,7 @@
 - **Raise hand** (Alt+Y) with a queue in the order hands went up
 - **Emoji reactions** 👍 👏 😂 😮 ❤️ 🎉 that float over the call
 - **Background blur and virtual backgrounds**, processed on your device
+- **Background noise removal** (RNNoise, on your device): keyboards, fans and chatter filtered out
 - Keyboard shortcuts: ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
 
 </td>
@@ -270,7 +271,7 @@ If OpenHuddle is useful to you, a star helps other people find it.
 
 ## 🙏 Built on
 
-[LiveKit](https://github.com/livekit/livekit) (SFU, client SDKs, Egress) · [LiveKit Components](https://github.com/livekit/components-js) · [MediaPipe](https://github.com/google-ai-edge/mediapipe) (background segmentation, via `@livekit/track-processors`) · [React](https://react.dev) · [Vite](https://vite.dev) · [Electron](https://www.electronjs.org) · [Caddy](https://caddyserver.com) · [Playwright](https://playwright.dev)
+[LiveKit](https://github.com/livekit/livekit) (SFU, client SDKs, Egress) · [LiveKit Components](https://github.com/livekit/components-js) · [MediaPipe](https://github.com/google-ai-edge/mediapipe) (background segmentation, via `@livekit/track-processors`) · [RNNoise](https://github.com/xiph/rnnoise) (via [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor)) · [React](https://react.dev) · [Vite](https://vite.dev) · [Electron](https://www.electronjs.org) · [Caddy](https://caddyserver.com) · [Playwright](https://playwright.dev)
 
 ## 📄 License
 

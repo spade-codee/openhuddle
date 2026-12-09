@@ -9,6 +9,7 @@ import { apiCall } from '../lib';
 import { useMeeting } from './MeetingContext';
 import { REACTIONS } from './Reactions';
 import { BACKGROUNDS, blurSupported, thumbUrl, useBackgroundBlur } from './useBackgroundBlur';
+import { useNoiseSuppression } from './useNoiseSuppression';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? '⌘' : 'Ctrl';
@@ -34,6 +35,8 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
   const [tray, setTray] = useState(false);
   // Lives here (always mounted) so blur is re-applied whenever the camera comes back on.
   const blur = useBackgroundBlur();
+  // Also always mounted, so noise removal follows the mic through mute/unmute and device switches.
+  const noise = useNoiseSuppression();
   const mic = useTrackToggle({ source: Track.Source.Microphone });
   const cam = useTrackToggle({ source: Track.Source.Camera });
   const screen = useTrackToggle({
@@ -92,7 +95,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
   return (
     <footer className="controls">
       {(error || recording.error) && <div className="toast">{error || recording.error}</div>}
-      {settings && <DeviceSettings onClose={() => setSettings(false)} blur={blur} />}
+      {settings && <DeviceSettings onClose={() => setSettings(false)} blur={blur} noise={noise} />}
       <button
         className={`round ${mic.enabled ? '' : 'off'}`}
         onClick={() => toggle(mic, 'microphone')}
@@ -192,7 +195,15 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
   );
 }
 
-function DeviceSettings({ onClose, blur }: { onClose: () => void; blur: ReturnType<typeof useBackgroundBlur> }) {
+function DeviceSettings({
+  onClose,
+  blur,
+  noise,
+}: {
+  onClose: () => void;
+  blur: ReturnType<typeof useBackgroundBlur>;
+  noise: ReturnType<typeof useNoiseSuppression>;
+}) {
   const mics = useMediaDeviceSelect({ kind: 'audioinput' });
   const cams = useMediaDeviceSelect({ kind: 'videoinput' });
   const speakers = useMediaDeviceSelect({ kind: 'audiooutput' });
@@ -208,6 +219,17 @@ function DeviceSettings({ onClose, blur }: { onClose: () => void; blur: ReturnTy
         </button>
       </div>
       <Picker label="Microphone" sel={mics} />
+      {noise.supported && (
+        <label className="switch row-switch">
+          <span className="switch-text">
+            Remove background noise
+            <small className="muted">{noise.busy ? 'Loading…' : 'Keyboards, fans, chatter · runs on your device'}</small>
+          </span>
+          <input type="checkbox" checked={noise.enabled} disabled={noise.busy} onChange={(e) => noise.toggle(e.target.checked)} />
+          <span className="track" aria-hidden />
+        </label>
+      )}
+      {noise.error && <p className="error">{noise.error}</p>}
       {canPickSpeaker && <Picker label="Speaker" sel={speakers} />}
       <Picker label="Camera" sel={cams} />
       {blurSupported() && (
