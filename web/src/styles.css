@@ -405,3 +405,10 @@ span.chip { cursor: default; }
   .upcoming li { flex-wrap: wrap; }
   .upcoming .actions { width: 100%; }
 }
+
+/* ---------- layout fixes ---------- */
+/* Notices sit top-centre so they never cover the speaker strip or a raised hand. */
+.notices { left: 50%; right: auto; transform: translateX(-50%); align-items: center; }
+/* Host actions: keep each label on one line, wrap as whole buttons. */
+.person-actions { flex-wrap: wrap; gap: 4px 14px; }
+.person-actions .linkish { white-space: nowrap; }
