@@ -16,6 +16,7 @@ import Controls from './Controls';
 import Chat from './Chat';
 import People from './People';
 import { BreakoutInfo, BreakoutPanel, GoTo, useBreakoutFlow } from './Breakouts';
+import { PollsPanel, usePolls } from './Polls';
 import { MeetingContext } from './MeetingContext';
 import { useHostSettings } from './useHostSettings';
 import { useRecording } from './useRecording';
@@ -23,7 +24,7 @@ import { Notices, ReactionLayer, useNotices, useReactions } from './Reactions';
 import { LinkIcon, Logo, UsersIcon } from './Icons';
 
 type Props = { room: string; choices: JoinChoices; onLeave: (message?: string) => void };
-type Side = 'chat' | 'people' | 'breakouts' | null;
+type Side = 'chat' | 'people' | 'breakouts' | 'polls' | null;
 
 type Conn = { token: string; url: string; host: boolean };
 type Gate =
@@ -235,6 +236,7 @@ function MeetingBody(props: {
     [goTo, localParticipant],
   );
   const flow = useBreakoutFlow({ mainToken, breakout, goTo: move, notify: push });
+  const polls = usePolls(token, push);
 
   // Tell people when they gain or lose co-host powers.
   const prevCo = useRef(isCoHost);
@@ -282,6 +284,7 @@ function MeetingBody(props: {
           <Notices notices={notices} />
         </div>
         {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} />}
+        {side === 'polls' && <PollsPanel token={token} isHost={isHost} state={polls} onClose={() => setSide(null)} />}
         {side === 'breakouts' && isHost && !breakout && <BreakoutPanel mainToken={mainToken} goTo={move} onClose={() => setSide(null)} />}
         {side === 'people' && <People token={token} isHost={isHost} isOwner={isOwner} host={host} recording={recording} onClose={() => setSide(null)} />}
       </div>
@@ -292,6 +295,7 @@ function MeetingBody(props: {
         onReact={react}
         recording={recording}
         breakouts={isHost && !breakout ? { open: side === 'breakouts', toggle: () => toggle('breakouts') } : null}
+        polls={{ open: side === 'polls', unseen: side === 'polls' ? 0 : polls.unseen, toggle: () => toggle('polls') }}
       />
     </>
   );

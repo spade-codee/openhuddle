@@ -45,6 +45,7 @@
 - **Screen sharing** with a spotlight layout (tab or system audio where supported)
 - **In-call chat** with unread badge. Messages are never stored
 - **Raise hand** (Alt+Y) with a queue in the order hands went up
+- **Polls** with live results, anonymous or named
 - **Emoji reactions** 👍 👏 😂 😮 ❤️ 🎉 that float over the call
 - **Background blur and virtual backgrounds**, processed on your device
 - **Background noise removal** (RNNoise, on your device): keyboards, fans and chatter filtered out

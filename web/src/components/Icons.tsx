@@ -129,3 +129,8 @@ export const BreakoutIcon = ({ size }: P) => (
     <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" />
   </svg>
 );
+export const PollIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M5 20V11M12 20V4M19 20v-6" />
+  </svg>
+);
