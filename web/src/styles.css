@@ -1,14 +1,19 @@
 :root {
-  --bg: #0f1115;
-  --panel: #171a21;
-  --panel-2: #1f232c;
-  --line: #2a2f3a;
-  --text: #eef1f6;
-  --muted: #9aa3b2;
-  --accent: #2f6bff;
-  --accent-hi: #4a80ff;
-  --danger: #e5484d;
-  --danger-hi: #f2555a;
+  --bg: #0f0f12;
+  --panel: #17171b;
+  --panel-2: #212126;
+  --line: #2e2e35;
+  --text: #f3f1ee;
+  --muted: #a3a3ad;
+  /* Ember brand. --accent is for filled buttons (white text ≥4.5:1); --accent-hi for text/links on dark. */
+  --accent: #cf4517;
+  --accent-press: #b83c12;
+  --accent-hi: #ff8a5c;
+  --brand-a: #ff8a3d;
+  --brand-b: #f0444c;
+  --brand: linear-gradient(135deg, var(--brand-a), var(--brand-b));
+  --danger: #be2d45;
+  --danger-hi: #d63650;
   --speaking: #3dd68c;
   --radius: 14px;
   color-scheme: dark;
@@ -34,7 +39,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; background: var(-
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn.big { padding: 13px 22px; font-size: 1.02rem; }
 .btn.primary { background: var(--accent); color: #fff; }
-.btn.primary:hover:not(:disabled) { background: var(--accent-hi); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-press); }
 .btn.ghost { background: transparent; border-color: var(--line); }
 .btn.ghost:hover:not(:disabled) { border-color: var(--muted); }
 .btn.danger { background: var(--danger); color: #fff; }
@@ -173,7 +178,7 @@ span.chip { cursor: default; }
 .screen-label { color: var(--accent-hi); display: inline-flex; }
 .self-share-note {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-  background: rgba(47, 107, 255, .9); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: .85rem;
+  background: rgba(242, 90, 62, .9); color: #fff; padding: 6px 12px; border-radius: 8px; font-size: .85rem;
 }
 
 /* ---------- chat ---------- */
@@ -216,9 +221,9 @@ span.chip { cursor: default; }
 /* ---------- people / host controls ---------- */
 .tag {
   display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600;
-  background: rgba(47, 107, 255, .18); color: #9db8ff; border: 1px solid rgba(47, 107, 255, .35); vertical-align: middle;
+  background: rgba(242, 90, 62, .18); color: #ffb08f; border: 1px solid rgba(242, 90, 62, .35); vertical-align: middle;
 }
-.chip.on { border-color: var(--accent); background: rgba(47, 107, 255, .15); }
+.chip.on { border-color: var(--accent); background: rgba(242, 90, 62, .15); }
 .btn.small { padding: 7px 12px; font-size: .85rem; border-radius: 8px; }
 .host-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 .panel-note { margin: 0; padding: 10px 16px; font-size: .85rem; color: var(--muted); border-bottom: 1px solid var(--line); }
@@ -365,7 +370,7 @@ span.chip { cursor: default; }
 }
 .bg-opt.blur { background-image: radial-gradient(ellipse at 30% 30%, #7d8aa3 0, transparent 55%), radial-gradient(ellipse at 75% 70%, #6b5f86 0, transparent 50%), linear-gradient(135deg, #3b4252, #59627a); text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 .bg-opt:hover:not(:disabled) { border-color: var(--muted); }
-.bg-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(47, 107, 255, .35); }
+.bg-opt.on { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(242, 90, 62, .35); }
 .bg-opt:disabled { opacity: .6; cursor: wait; }
 
 /* ---------- scheduling ---------- */
@@ -439,5 +444,5 @@ span.chip { cursor: default; }
   background: var(--panel); border: 1px solid var(--accent); box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
 }
 .bo-prompt > div { display: flex; flex-direction: column; gap: 2px; }
-.bo-banner { background: rgba(47, 107, 255, .14); border-color: rgba(47, 107, 255, .5); box-shadow: none; font-size: .9rem; }
+.bo-banner { background: rgba(242, 90, 62, .14); border-color: rgba(242, 90, 62, .5); box-shadow: none; font-size: .9rem; }
 .bo-pill { cursor: pointer; color: var(--text); font: inherit; font-weight: 600; }

@@ -63,10 +63,28 @@ export const PlusIcon = ({ size }: P) => (
   </svg>
 );
 export const Logo = ({ size = 28 }: P) => (
+  // Ember mark: a huddle seen from above, four people around one shared centre.
   <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-    <rect width="64" height="64" rx="16" fill="var(--accent)" />
-    <rect x="12" y="20" width="28" height="24" rx="6" fill="#fff" />
-    <path d="M42 28l10-6v20l-10-6z" fill="#fff" />
+    <defs>
+      <linearGradient id="oh-ember" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#ff8a3d" />
+        <stop offset="1" stopColor="#f0444c" />
+      </linearGradient>
+    </defs>
+    <rect width="64" height="64" rx="18" fill="url(#oh-ember)" />
+    <circle cx="32" cy="32" r="7.5" fill="#fff" />
+    <g fill="#fff" fillOpacity=".94">
+      <circle cx="32" cy="13.5" r="5" />
+      <circle cx="50.5" cy="32" r="5" />
+      <circle cx="32" cy="50.5" r="5" />
+      <circle cx="13.5" cy="32" r="5" />
+    </g>
+    <g stroke="#fff" strokeOpacity=".55" strokeWidth="2.4" strokeLinecap="round" fill="none">
+      <path d="M23.5 18.5a17 17 0 0 0-5 5" />
+      <path d="M45.5 23.5a17 17 0 0 0-5-5" />
+      <path d="M40.5 45.5a17 17 0 0 0 5-5" />
+      <path d="M18.5 40.5a17 17 0 0 0 5 5" />
+    </g>
   </svg>
 );
 export const ScreenIcon = ({ size }: P) => (
