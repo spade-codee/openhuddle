@@ -1,5 +1,5 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   LiveKitRoom,
   RoomAudioRenderer,
@@ -17,6 +17,13 @@ import Chat from './Chat';
 import People from './People';
 import { BreakoutInfo, BreakoutPanel, GoTo, useBreakoutFlow } from './Breakouts';
 import { PollsPanel, usePolls } from './Polls';
+import { useWhiteboard } from './useWhiteboard';
+
+// Excalidraw is large; load it only when a whiteboard is opened, with fonts served by us (no CDN).
+const WhiteboardCanvas = lazy(() => {
+  (window as unknown as { EXCALIDRAW_ASSET_PATH: string }).EXCALIDRAW_ASSET_PATH = '/excalidraw-assets/';
+  return import('./WhiteboardCanvas');
+});
 import { MeetingContext } from './MeetingContext';
 import { useHostSettings } from './useHostSettings';
 import { useRecording } from './useRecording';
@@ -237,6 +244,10 @@ function MeetingBody(props: {
   );
   const flow = useBreakoutFlow({ mainToken, breakout, goTo: move, notify: push });
   const polls = usePolls(token, push);
+  const board = useWhiteboard(token, push);
+  const myName = localParticipant.name || localParticipant.identity;
+  const canDraw = !board.state.hostsOnly || isHost;
+  const canCloseBoard = isHost || board.state.openedBy === myName;
 
   // Tell people when they gain or lose co-host powers.
   const prevCo = useRef(isCoHost);
@@ -279,7 +290,16 @@ function MeetingBody(props: {
       {flow.ui}
       <div className="stage">
         <div className="stage-main">
-          <Grid layout={layout} />
+          <Grid
+            layout={layout}
+            stage={
+              board.state.active ? (
+                <Suspense fallback={<div className="center-screen muted">Loading whiteboard…</div>}>
+                  <WhiteboardCanvas token={token} board={board} canDraw={canDraw} isHost={isHost} canClose={canCloseBoard} />
+                </Suspense>
+              ) : undefined
+            }
+          />
           <ReactionLayer bubbles={bubbles} />
           <Notices notices={notices} />
         </div>
@@ -296,6 +316,12 @@ function MeetingBody(props: {
         recording={recording}
         breakouts={isHost && !breakout ? { open: side === 'breakouts', toggle: () => toggle('breakouts') } : null}
         polls={{ open: side === 'polls', unseen: side === 'polls' ? 0 : polls.unseen, toggle: () => toggle('polls') }}
+        whiteboard={{
+          active: board.state.active,
+          // Open it, or close it if you're allowed to; otherwise the button is disabled while it's open.
+          disabled: board.state.active ? !canCloseBoard : board.state.hostsOnly && !isHost,
+          toggle: () => board.setOpen(!board.state.active),
+        }}
       />
     </>
   );

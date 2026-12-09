@@ -21,4 +21,5 @@ All notable changes to this project are documented here. This project follows [S
 - Breakout rooms (#13)
 - Background noise removal with RNNoise (closes #16)
 - Polls with live results (closes #20)
+- Shared whiteboard with Excalidraw (closes #17)
 - Playwright end-to-end tests, release pipeline (desktop installers + GHCR image), desktop auto-update (#14)

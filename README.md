@@ -46,6 +46,7 @@
 - **In-call chat** with unread badge. Messages are never stored
 - **Raise hand** (Alt+Y) with a queue in the order hands went up
 - **Polls** with live results, anonymous or named
+- **Shared whiteboard** (Excalidraw) that everyone can draw on, with late joiners seeing the full board; hosts can limit drawing, clear it, or save a PNG
 - **Emoji reactions** 👍 👏 😂 😮 ❤️ 🎉 that float over the call
 - **Background blur and virtual backgrounds**, processed on your device
 - **Background noise removal** (RNNoise, on your device): keyboards, fans and chatter filtered out
@@ -252,6 +253,7 @@ CI runs the build, all unit tests, an API smoke test and the Playwright suite on
 - [x] Cloud recording, scheduling with calendar invites
 - [x] Desktop app with deep links and screen picker
 - [x] Breakout rooms
+- [x] Shared whiteboard, polls, noise removal
 - [ ] Live captions & transcripts
 - [ ] Accounts and email invites
 - [ ] Mobile apps (iOS / Android)
@@ -272,7 +274,7 @@ If OpenHuddle is useful to you, a star helps other people find it.
 
 ## 🙏 Built on
 
-[LiveKit](https://github.com/livekit/livekit) (SFU, client SDKs, Egress) · [LiveKit Components](https://github.com/livekit/components-js) · [MediaPipe](https://github.com/google-ai-edge/mediapipe) (background segmentation, via `@livekit/track-processors`) · [RNNoise](https://github.com/xiph/rnnoise) (via [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor)) · [React](https://react.dev) · [Vite](https://vite.dev) · [Electron](https://www.electronjs.org) · [Caddy](https://caddyserver.com) · [Playwright](https://playwright.dev)
+[LiveKit](https://github.com/livekit/livekit) (SFU, client SDKs, Egress) · [LiveKit Components](https://github.com/livekit/components-js) · [MediaPipe](https://github.com/google-ai-edge/mediapipe) (background segmentation, via `@livekit/track-processors`) · [Excalidraw](https://github.com/excalidraw/excalidraw) · [RNNoise](https://github.com/xiph/rnnoise) (via [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor)) · [React](https://react.dev) · [Vite](https://vite.dev) · [Electron](https://www.electronjs.org) · [Caddy](https://caddyserver.com) · [Playwright](https://playwright.dev)
 
 ## 📄 License
 

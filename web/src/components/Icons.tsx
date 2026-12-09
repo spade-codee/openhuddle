@@ -134,3 +134,9 @@ export const PollIcon = ({ size }: P) => (
     <path d="M5 20V11M12 20V4M19 20v-6" />
   </svg>
 );
+export const PenIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />
+    <path d="M13.5 6.5l4 4" />
+  </svg>
+);

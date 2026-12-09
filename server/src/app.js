@@ -18,6 +18,10 @@
 //   POST /api/me/breakout-token -> { id }                  token for your breakout room (hosts: any room)
 //   GET  /api/me/polls          -> polls in this meeting with counts and your vote
 //   POST /api/me/vote           -> { pollId, option }      vote (you can change it until the poll closes)
+//   GET  /api/me/whiteboard     -> { active, openedBy, hostsOnly, elements }
+//   POST /api/me/whiteboard     -> { open: true|false }    open / close the shared whiteboard
+//   POST /api/me/whiteboard/elements -> { elements }       send changed Excalidraw elements
+//   POST /api/host/whiteboard   -> { hostsOnly?, clear? }
 //
 // Host API (Authorization: Bearer <the host's LiveKit token>)
 //   GET  /api/host/status       -> { locked, waitingRoom, passcode, lobby: [{ id, name, since }] }
@@ -57,6 +61,7 @@ import path from 'node:path';
 import { AccessToken, DataPacket_Kind, EncodedFileOutput, TokenVerifier, TrackSource } from 'livekit-server-sdk';
 import { RoomStore } from './rooms.js';
 import { PollStore, hostView, summary } from './polls.js';
+import { WhiteboardStore } from './whiteboard.js';
 
 export const ROOM_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz'; // no i/l/o, easy to read aloud
@@ -109,6 +114,7 @@ export function createApp({
   webDist,
   store = new RoomStore(),
   polls = new PollStore(),
+  boards = new WhiteboardStore(),
   egress,
   recordingsDir,
   egressOutDir = '/out',
@@ -132,6 +138,8 @@ export function createApp({
 
   const app = express();
   app.disable('x-powered-by');
+  // Small bodies everywhere except whiteboard batches.
+  app.use('/api/me/whiteboard/elements', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '4kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
@@ -341,6 +349,49 @@ export function createApp({
     }
   });
 
+  // ---- whiteboard ----
+  const wbEncoder = new TextEncoder();
+  const announceBoard = (room, payload) =>
+    roomService
+      ?.sendData(room, wbEncoder.encode(JSON.stringify(payload)), DataPacket_Kind.RELIABLE, { topic: 'whiteboard' })
+      .catch(() => {});
+  const hasHostPowers = (ctx) => ctx.owner || store.isCoHost(ctx.room, ctx.identity);
+
+  me.get('/whiteboard', (req, res) => {
+    res.json({ ...boards.state(req.hostCtx.room), elements: boards.scene(req.hostCtx.room) });
+  });
+
+  me.post('/whiteboard', (req, res) => {
+    const ctx = req.hostCtx;
+    const st = boards.state(ctx.room);
+    const open = req.body?.open === true;
+    if (open) {
+      if (st.hostsOnly && !hasHostPowers(ctx)) return res.status(403).json({ error: 'Only hosts can open the whiteboard.' });
+      const next = boards.open(ctx.room, ctx.name);
+      announceBoard(ctx.room, { type: 'state', ...next });
+      return res.json(next);
+    }
+    // Whoever opened it, or a host, can close it.
+    if (st.active && st.openedBy !== ctx.name && !hasHostPowers(ctx)) {
+      return res.status(403).json({ error: 'Only the person who opened it or a host can close it.' });
+    }
+    const next = boards.close(ctx.room);
+    announceBoard(ctx.room, { type: 'state', ...next });
+    res.json(next);
+  });
+
+  me.post('/whiteboard/elements', (req, res) => {
+    const ctx = req.hostCtx;
+    if (boards.state(ctx.room).hostsOnly && !hasHostPowers(ctx)) return res.status(403).json({ error: 'Only hosts can draw right now.' });
+    try {
+      const accepted = boards.apply(ctx.room, req.body?.elements);
+      if (accepted.length) announceBoard(ctx.room, { type: 'elements', elements: accepted, from: ctx.identity });
+      res.json({ accepted: accepted.length });
+    } catch (err) {
+      res.status(err.status || 400).json({ error: err.message });
+    }
+  });
+
   // ---- host API ----
   const host = express.Router();
   host.use(authenticate(true));
@@ -524,6 +575,18 @@ export function createApp({
     } catch (err) {
       res.status(err.status || 400).json({ error: err.message });
     }
+  });
+
+  host.post('/whiteboard', (req, res) => {
+    const room = req.hostCtx.room;
+    if (typeof req.body?.hostsOnly === 'boolean') boards.setHostsOnly(room, req.body.hostsOnly);
+    if (req.body?.clear === true) {
+      boards.clear(room);
+      announceBoard(room, { type: 'clear' });
+    }
+    const st = boards.state(room);
+    announceBoard(room, { type: 'state', ...st });
+    res.json(st);
   });
 
   // ---- recording ----
