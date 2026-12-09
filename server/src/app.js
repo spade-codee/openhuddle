@@ -20,6 +20,10 @@
 //   POST /api/host/deny         -> { id }
 //   GET  /api/host/recording    -> { available, active, recordings: [{ file, size, created, url }] }
 //   POST /api/host/record       -> { on }                  start/stop cloud recording (LiveKit Egress)
+//   POST /api/host/cohost       -> { identity, on }        (meeting owner only) share host powers
+//
+// "Host" routes accept the meeting owner (host key) and co-hosts. Co-hosts can't mute, remove,
+// or lower the hand of the owner, and can't appoint other co-hosts.
 //
 // Recordings download via short-lived signed links: GET /api/recordings/:file?exp=&sig=
 //   POST /api/host/mute         -> { identity, trackSid }  mute someone's microphone
@@ -188,7 +192,8 @@ export function createApp({
 
   app.delete('/api/lobby/:id', (req, res) => res.json({ ok: store.cancel(String(req.params.id)) }));
 
-  // Verifies the caller's LiveKit token. hostOnly also requires the server-set host flag.
+  // Verifies the caller's LiveKit token. hostOnly also requires host powers: the server-set
+  // owner flag in the token, or a co-host grant from the owner.
   const authenticate = (hostOnly) => async (req, res, next) => {
     const m = /^Bearer (.+)$/.exec(req.get('authorization') || '');
     if (!m) return res.status(401).json({ error: 'Missing token.' });
@@ -200,10 +205,11 @@ export function createApp({
     }
     const room = claims.video?.room;
     if (!room || !claims.sub) return res.status(401).json({ error: 'Invalid token.' });
-    if (hostOnly && !parseMetadata(claims.metadata).host) {
+    const owner = !!parseMetadata(claims.metadata).host;
+    if (hostOnly && !owner && !store.isCoHost(room, claims.sub)) {
       return res.status(403).json({ error: 'Only the host can do that.' });
     }
-    req.hostCtx = { room, identity: claims.sub };
+    req.hostCtx = { room, identity: claims.sub, owner };
     next();
   };
 
@@ -244,6 +250,7 @@ export function createApp({
     const { identity } = req.body || {};
     if (typeof identity !== 'string' || !identity) return res.status(400).json({ error: 'identity is required.' });
     if (needService(res)) return;
+    if (await guardOwner(req, res, identity)) return;
     try {
       await setHand(req.hostCtx.room, identity, false);
       res.json({ ok: true });
@@ -261,6 +268,38 @@ export function createApp({
       res.json({ lowered: results.filter((r) => r.status === 'fulfilled').length });
     } catch (err) {
       fail(res, err, 'lower hands');
+    }
+  });
+
+  // Co-hosts may not act on the meeting owner.
+  async function targetIsOwner(room, identity) {
+    try {
+      const p = await roomService.getParticipant(room, identity);
+      return !!parseMetadata(p?.metadata).host;
+    } catch {
+      return false; // not in the room: the action itself will fail
+    }
+  }
+  const guardOwner = async (req, res, identity) => {
+    if (req.hostCtx.owner || !(await targetIsOwner(req.hostCtx.room, identity))) return false;
+    res.status(403).json({ error: "Co-hosts can't do that to the host." });
+    return true;
+  };
+
+  host.post('/cohost', async (req, res) => {
+    if (!req.hostCtx.owner) return res.status(403).json({ error: 'Only the host can choose co-hosts.' });
+    const { identity } = req.body || {};
+    const on = req.body?.on === true;
+    if (typeof identity !== 'string' || !identity) return res.status(400).json({ error: 'identity is required.' });
+    if (identity === req.hostCtx.identity) return res.status(400).json({ error: "You're already the host." });
+    if (needService(res)) return;
+    try {
+      // Attribute first: if the person has left, this fails and we don't grant anything.
+      await roomService.updateParticipant(req.hostCtx.room, identity, { attributes: { cohost: on ? '1' : '' } });
+      store.setCoHost(req.hostCtx.room, identity, on);
+      res.json({ identity, cohost: on });
+    } catch (err) {
+      fail(res, err, on ? 'make them a co-host' : 'remove them as co-host');
     }
   });
 
@@ -359,6 +398,7 @@ export function createApp({
       return res.status(400).json({ error: 'identity and trackSid are required.' });
     }
     if (needService(res)) return;
+    if (await guardOwner(req, res, identity)) return;
     try {
       await roomService.mutePublishedTrack(req.hostCtx.room, identity, trackSid, true);
       res.json({ ok: true });
@@ -374,6 +414,7 @@ export function createApp({
       const jobs = [];
       for (const p of people) {
         if (p.identity === req.hostCtx.identity) continue;
+        if (!req.hostCtx.owner && parseMetadata(p.metadata).host) continue; // co-hosts leave the host alone
         for (const t of p.tracks || []) {
           if (t.source === TrackSource.MICROPHONE && !t.muted) {
             jobs.push(roomService.mutePublishedTrack(req.hostCtx.room, p.identity, t.sid, true));
@@ -392,6 +433,7 @@ export function createApp({
     if (typeof identity !== 'string' || !identity) return res.status(400).json({ error: 'identity is required.' });
     if (identity === req.hostCtx.identity) return res.status(400).json({ error: "You can't remove yourself — use Leave." });
     if (needService(res)) return;
+    if (await guardOwner(req, res, identity)) return;
     try {
       await roomService.removeParticipant(req.hostCtx.room, identity);
       res.json({ ok: true });

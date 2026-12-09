@@ -13,6 +13,7 @@ Web app + desktop app (macOS, Windows, Linux), powered by the open-source **Live
 - In-call chat with unread badge (messages live only for the call; nothing is stored)
 - Host controls: whoever starts the meeting is host — mute someone, mute all, remove people, lock the meeting
 - People panel with mic status and host badge
+- Co-hosts: the host can share host powers; co-hosts can't mute, remove or demote the host
 - Gallery or speaker view, pin anyone to the main view (double-click or 📌), paged gallery for big meetings
 - Cloud recording (host): one click records the whole meeting to MP4; everyone sees a REC badge and is told when it starts; host downloads from the People panel
 - Background blur (runs on your device; the model downloads from a CDN the first time you turn it on)
@@ -161,7 +162,7 @@ Browser / Desktop app ──HTTPS──► app server  (/api/token signs a LiveK
 
 ## Roadmap (next steps)
 
-1. Co-hosts, breakout rooms
+1. Breakout rooms
 2. Accounts + scheduled meetings + calendar invites
 3. Virtual backgrounds, noise suppression, recording to S3
 4. Mobile apps (React Native, LiveKit SDK)

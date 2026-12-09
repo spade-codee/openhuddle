@@ -8,7 +8,16 @@ import { MicIcon, MicOffIcon } from './Icons';
 import type { HostControls } from './useHostSettings';
 import { RecordingControls, formatSize } from './useRecording';
 
-type Props = { token: string; isHost: boolean; host: HostControls; recording: RecordingControls; onClose: () => void };
+type Props = {
+  token: string;
+  /** has host powers (owner or co-host) */
+  isHost: boolean;
+  /** started the meeting: only the owner appoints co-hosts */
+  isOwner: boolean;
+  host: HostControls;
+  recording: RecordingControls;
+  onClose: () => void;
+};
 
 function randomPasscode() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
@@ -29,7 +38,7 @@ function Toggle(p: { label: string; hint: string; checked: boolean; disabled?: b
   );
 }
 
-export default function People({ token, isHost, host, recording, onClose }: Props) {
+export default function People({ token, isHost, isOwner, host, recording, onClose }: Props) {
   const participants = useParticipants();
   const s = host.settings;
   const lobby = s?.lobby ?? [];
@@ -61,7 +70,7 @@ export default function People({ token, isHost, host, recording, onClose }: Prop
     const ha = handRaisedAt(a.attributes);
     const hb = handRaisedAt(b.attributes);
     if (ha || hb) return (ha || Infinity) - (hb || Infinity);
-    const rank = (p: Participant) => (isHostMetadata(p.metadata) ? 0 : p.isLocal ? 1 : 2);
+    const rank = (p: Participant) => (isHostMetadata(p.metadata) ? 0 : p.attributes?.cohost ? 1 : p.isLocal ? 2 : 3);
     return rank(a) - rank(b) || (a.name || a.identity).localeCompare(b.name || b.identity);
   });
   const raisedCount = participants.filter((p) => handRaisedAt(p.attributes)).length;
@@ -212,7 +221,9 @@ export default function People({ token, isHost, host, recording, onClose }: Prop
           const mic = p.getTrackPublication(Track.Source.Microphone);
           const micOn = !!mic && !mic.isMuted;
           const pHost = isHostMetadata(p.metadata);
-          const canAct = isHost && !p.isLocal;
+          const pCo = !!p.attributes?.cohost;
+          // Co-hosts can't act on the owner; nobody acts on themselves here.
+          const canAct = isHost && !p.isLocal && !(pHost && !isOwner);
           const hand = handRaisedAt(p.attributes);
           return (
             <li key={p.identity} className="person">
@@ -223,6 +234,7 @@ export default function People({ token, isHost, host, recording, onClose }: Prop
                 {name}
                 {p.isLocal && <span className="muted"> (You)</span>}
                 {pHost && <span className="tag">Host</span>}
+                {!pHost && pCo && <span className="tag">Co-host</span>}
               </span>
               {hand > 0 && (
                 <span className="person-hand" title={`Hand raised at ${new Date(hand).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}>
@@ -241,6 +253,21 @@ export default function People({ token, isHost, host, recording, onClose }: Prop
                       onClick={() => run(`hand:${p.identity}`, () => hostCall(token, 'lower-hand', { identity: p.identity }))}
                     >
                       Lower hand
+                    </button>
+                  )}
+                  {isOwner && !pHost && (
+                    <button
+                      className="linkish"
+                      disabled={busy === `co:${p.identity}`}
+                      onClick={() =>
+                        run(
+                          `co:${p.identity}`,
+                          () => hostCall(token, 'cohost', { identity: p.identity, on: !pCo }),
+                          pCo ? `${name} is no longer a co-host.` : `${name} is now a co-host.`,
+                        )
+                      }
+                    >
+                      {pCo ? 'Remove co-host' : 'Make co-host'}
                     </button>
                   )}
                   {micOn && mic?.trackSid && (

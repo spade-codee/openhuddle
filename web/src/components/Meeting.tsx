@@ -1,6 +1,14 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { LiveKitRoom, RoomAudioRenderer, useChat, useConnectionState, useParticipants } from '@livekit/components-react';
+import {
+  LiveKitRoom,
+  RoomAudioRenderer,
+  useChat,
+  useConnectionState,
+  useLocalParticipant,
+  useParticipantAttribute,
+  useParticipants,
+} from '@livekit/components-react';
 import { ConnectionState, DisconnectReason, RoomOptions, VideoPresets } from 'livekit-client';
 import { ApiError, JoinChoices, cancelLobby, fetchToken, livekitUrl, meetingLink, passcodeFromUrl, pollLobby, prefs } from '../lib';
 import Grid, { Layout } from './Grid';
@@ -176,7 +184,11 @@ export default function Meeting({ room, choices, onLeave }: Props) {
 }
 
 // Lives for the whole call so chat history survives opening/closing the panel.
-function MeetingBody({ room, token, isHost }: { room: string; token: string; isHost: boolean }) {
+function MeetingBody({ room, token, isHost: isOwner }: { room: string; token: string; isHost: boolean }) {
+  // Host powers: the meeting owner, or anyone the owner made a co-host (live, via participant attributes).
+  const { localParticipant } = useLocalParticipant();
+  const isCoHost = !!useParticipantAttribute('cohost', { participant: localParticipant });
+  const isHost = isOwner || isCoHost;
   const { chatMessages, send, isSending } = useChat();
   const [side, setSide] = useState<Side>(null);
   const chatOpen = side === 'chat';
@@ -188,6 +200,13 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
     push(names.length === 1 ? `🚪 ${names[0]} is waiting to join` : `🚪 ${names.length} people are waiting to join`, 6000),
   );
   const waiting = host.settings?.lobby.length ?? 0;
+
+  // Tell people when they gain or lose co-host powers.
+  const prevCo = useRef(isCoHost);
+  useEffect(() => {
+    if (prevCo.current !== isCoHost) push(isCoHost ? '⭐ The host made you a co-host' : 'You are no longer a co-host', 6000);
+    prevCo.current = isCoHost;
+  }, [isCoHost, push]);
   const recording = useRecording(token, isHost);
   const [layout, setLayout] = useState<Layout>(prefs.get('layout') === 'speaker' ? 'speaker' : 'gallery');
   const chooseLayout = (l: Layout) => {
@@ -205,6 +224,7 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
       <MeetingHeader
         room={room}
         isHost={isHost}
+        isOwner={isOwner}
         passcode={host.settings?.passcode ?? null}
         waiting={waiting}
         recording={recording.active}
@@ -226,7 +246,7 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
           <Notices notices={notices} />
         </div>
         {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} />}
-        {side === 'people' && <People token={token} isHost={isHost} host={host} recording={recording} onClose={() => setSide(null)} />}
+        {side === 'people' && <People token={token} isHost={isHost} isOwner={isOwner} host={host} recording={recording} onClose={() => setSide(null)} />}
       </div>
       <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => toggle('chat')} onReact={react} recording={recording} />
     </>
@@ -236,6 +256,7 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
 function MeetingHeader(props: {
   room: string;
   isHost: boolean;
+  isOwner: boolean;
   passcode: string | null;
   waiting: number;
   recording: boolean;
@@ -244,7 +265,7 @@ function MeetingHeader(props: {
   peopleOpen: boolean;
   onPeople: () => void;
 }) {
-  const { room, isHost, passcode, waiting, recording, layout, onLayout, peopleOpen, onPeople } = props;
+  const { room, isHost, isOwner, passcode, waiting, recording, layout, onLayout, peopleOpen, onPeople } = props;
   const participants = useParticipants();
   const [copied, setCopied] = useState(false);
 
@@ -262,7 +283,7 @@ function MeetingHeader(props: {
     <header className="meeting-header">
       <div className="brand small">
         <Logo size={22} /> <code>{room}</code>
-        {isHost && <span className="tag">You're the host</span>}
+        {isHost && <span className="tag">{isOwner ? "You're the host" : "You're a co-host"}</span>}
         {recording && (
           <span className="rec" role="status" title="This meeting is being recorded">
             REC
