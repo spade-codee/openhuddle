@@ -56,6 +56,7 @@
 - **Waiting room** with Admit, Deny and Admit all
 - **Passcodes**. Invite links can carry them (`?pwd=`)
 - **Lock meeting**, so no one new can join
+- **Breakout rooms**: up to 20, auto or manual assignment, broadcast to all rooms, close with a countdown
 - **Cloud recording** to MP4 with a visible **REC** badge for everyone and signed, expiring download links
 - **Schedule for later** with **.ics / Google / Outlook** invites, and security applied before anyone arrives
 
@@ -240,7 +241,7 @@ CI runs the build, all unit tests and an API smoke test on every pull request.
 - [x] Speaker view, pinning, blur and virtual backgrounds
 - [x] Cloud recording, scheduling with calendar invites
 - [x] Desktop app with deep links and screen picker
-- [ ] Breakout rooms
+- [x] Breakout rooms
 - [ ] Live captions & transcripts
 - [ ] Accounts and email invites
 - [ ] Mobile apps (iOS / Android)

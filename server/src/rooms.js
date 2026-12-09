@@ -6,6 +6,7 @@ const SETTINGS_TTL_MS = 12 * 60 * 60 * 1000; // settings vanish 12h after the ho
 const LOBBY_TTL_MS = 10 * 60 * 1000; // a waiting guest who stops checking in is dropped
 const RESULT_TTL_MS = 2 * 60 * 1000; // admitted/denied results wait this long to be collected
 const MAX_LOBBY = 200;
+const MAX_BREAKOUTS = 20;
 
 export const PASSCODE_RE = /^[A-Za-z0-9]{4,20}$/;
 
@@ -34,7 +35,16 @@ export class RoomStore {
   #ensure(room) {
     let r = this.#get(room);
     if (!r) {
-      r = { locked: false, waitingRoom: false, passcode: null, touched: this.now(), keepUntil: 0, lobby: new Map(), coHosts: new Set() };
+      r = {
+        locked: false,
+        waitingRoom: false,
+        passcode: null,
+        touched: this.now(),
+        keepUntil: 0,
+        lobby: new Map(),
+        coHosts: new Set(),
+        breakouts: null, // { rooms: [{ id, name }], assign: Map<identity, id>, open, closeAt }
+      };
       this.rooms.set(room, r);
     }
     return r;
@@ -174,8 +184,71 @@ export class RoomStore {
         keepUntil: Number(v.keepUntil) || 0,
         lobby: new Map(),
         coHosts: new Set(),
+        breakouts: null,
       });
       this.#get(room); // drops it right away if already expired
     }
+  }
+
+  // ---- breakout rooms ----
+
+  /** Host sets up rooms and who goes where. Room ids are b1..bN. */
+  setBreakouts(room, { rooms, assign }) {
+    if (!Array.isArray(rooms) || rooms.length < 1 || rooms.length > MAX_BREAKOUTS) {
+      throw new Error(`Choose between 1 and ${MAX_BREAKOUTS} rooms.`);
+    }
+    const list = rooms.map((x, i) => ({
+      id: `b${i + 1}`,
+      name: String(x?.name || `Room ${i + 1}`).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40) || `Room ${i + 1}`,
+    }));
+    const ids = new Set(list.map((x) => x.id));
+    const map = new Map();
+    for (const [identity, id] of Object.entries(assign || {})) {
+      if (typeof identity === 'string' && identity && ids.has(id)) map.set(identity, id);
+    }
+    const r = this.#ensure(room);
+    r.touched = this.now();
+    const was = r.breakouts;
+    r.breakouts = { rooms: list, assign: map, open: !!was?.open && !this.#closed(was), closeAt: was?.closeAt ?? null };
+    return this.breakouts(room);
+  }
+
+  #closed(b) {
+    return b.closeAt != null && this.now() >= b.closeAt;
+  }
+
+  breakouts(room) {
+    const b = this.#get(room)?.breakouts;
+    if (!b) return null;
+    if (b.open && this.#closed(b)) {
+      b.open = false;
+      b.closeAt = null;
+    }
+    return { rooms: b.rooms, assign: Object.fromEntries(b.assign), open: b.open, closeAt: b.closeAt };
+  }
+
+  openBreakouts(room) {
+    const b = this.#get(room)?.breakouts;
+    if (!b) throw new Error('Set up breakout rooms first.');
+    b.open = true;
+    b.closeAt = null;
+    return this.breakouts(room);
+  }
+
+  /** Starts the countdown; rooms count as closed once it ends. */
+  closeBreakouts(room, seconds) {
+    const b = this.#get(room)?.breakouts;
+    if (!b || !b.open) throw new Error('Breakout rooms are not open.');
+    b.closeAt = this.now() + Math.max(0, Math.min(300, seconds)) * 1000;
+    return this.breakouts(room);
+  }
+
+  /** Where this person should be, or null. */
+  breakoutFor(room, identity) {
+    const b = this.breakouts(room);
+    if (!b) return null;
+    const id = b.assign[identity];
+    const target = b.rooms.find((x) => x.id === id);
+    return target ? { ...target, open: b.open, closeAt: b.closeAt } : { id: null, name: null, open: b.open, closeAt: b.closeAt };
   }
 }

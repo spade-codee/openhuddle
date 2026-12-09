@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, useRoomContext, useTrackToggle } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
+import { BreakoutIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
 import type { RecordingControls } from './useRecording';
 import { apiCall } from '../lib';
 import { useMeeting } from './MeetingContext';
@@ -21,9 +21,11 @@ type Props = {
   onToggleChat: () => void;
   onReact: (emoji: string) => void;
   recording: RecordingControls;
+  /** host/co-host in the main room only */
+  breakouts: { open: boolean; toggle: () => void } | null;
 };
 
-export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording }: Props) {
+export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts }: Props) {
   const room = useRoomContext();
   const { token } = useMeeting();
   const { localParticipant } = useLocalParticipant();
@@ -157,6 +159,17 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         <ChatIcon />
         {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
       </button>
+      {breakouts && (
+        <button
+          className={`round ${breakouts.open ? 'active' : ''}`}
+          onClick={breakouts.toggle}
+          title="Breakout rooms"
+          aria-pressed={breakouts.open}
+          aria-label="Breakout rooms"
+        >
+          <BreakoutIcon />
+        </button>
+      )}
       {recording.available && (
         <button
           className={`round ${recording.active ? 'recording' : ''}`}
