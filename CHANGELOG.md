@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this project are documented here. This project follows [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- One-click meetings, pre-join check, gallery grid, mute and camera controls (`main`)
+- CI: build, unit tests and API smoke test on every PR (#1)
+- Screen sharing and in-call chat (#2)
+- Host controls: mute, mute all, remove, lock, People panel (#3)
+- Raise hand, emoji reactions, in-call notices (#4)
+- Waiting room and meeting passcodes (#5)
+- Speaker view, pinning, paged gallery, background blur (#6)
+- Desktop: `openhuddle://` links and a screen/window picker (#7)
+- Cloud recording with LiveKit Egress and signed downloads (#8)
+- Co-hosts (#9)
+- Virtual backgrounds (#10)
+- Scheduled meetings with .ics, Google and Outlook invites (#11)
+- Repository docs, screenshots and community files (#12)
