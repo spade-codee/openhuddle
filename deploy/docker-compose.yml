@@ -36,8 +36,10 @@ services:
       LIVEKIT_PUBLIC_URL: wss://${LIVEKIT_DOMAIN}
       LIVEKIT_API_URL: http://127.0.0.1:7880
       RECORDINGS_DIR: ${RECORDINGS_DIR:-}
+      DATA_DIR: /data
     volumes:
       - ./recordings:/recordings:ro
+      - app_data:/data
 
   # Cloud recording (LiveKit Egress). Only started with --profile recording.
   egress:
@@ -71,5 +73,6 @@ services:
       - caddy_config:/config
 
 volumes:
+  app_data:
   caddy_data:
   caddy_config:

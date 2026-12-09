@@ -18,12 +18,13 @@ function safeEqual(a, b) {
 export class RoomStore {
   constructor(now = () => Date.now()) {
     this.now = now;
-    this.rooms = new Map(); // room -> { locked, waitingRoom, passcode, touched, lobby: Map }
+    this.rooms = new Map(); // room -> { locked, waitingRoom, passcode, touched, keepUntil, lobby: Map, coHosts: Set }
+    this.onChange = null; // set by the app to persist settings
   }
 
   #get(room) {
     const r = this.rooms.get(room);
-    if (r && this.now() - r.touched > SETTINGS_TTL_MS) {
+    if (r && this.now() - r.touched > SETTINGS_TTL_MS && this.now() > (r.keepUntil || 0)) {
       this.rooms.delete(room);
       return undefined;
     }
@@ -33,7 +34,7 @@ export class RoomStore {
   #ensure(room) {
     let r = this.#get(room);
     if (!r) {
-      r = { locked: false, waitingRoom: false, passcode: null, touched: this.now(), lobby: new Map(), coHosts: new Set() };
+      r = { locked: false, waitingRoom: false, passcode: null, touched: this.now(), keepUntil: 0, lobby: new Map(), coHosts: new Set() };
       this.rooms.set(room, r);
     }
     return r;
@@ -59,9 +60,10 @@ export class RoomStore {
   }
 
   /** Host changes. Returns ids auto-admitted when the waiting room is switched off. */
-  update(room, { locked, waitingRoom, passcode }) {
+  update(room, { locked, waitingRoom, passcode }, { keepUntil } = {}) {
     const r = this.#ensure(room);
     r.touched = this.now();
+    if (typeof keepUntil === 'number') r.keepUntil = Math.max(r.keepUntil || 0, keepUntil);
     if (typeof locked === 'boolean') r.locked = locked;
     if (passcode === null || passcode === '') r.passcode = null;
     else if (typeof passcode === 'string') {
@@ -74,6 +76,7 @@ export class RoomStore {
       r.waitingRoom = waitingRoom;
       if (wasOn && !waitingRoom) admitted = this.admitAll(room);
     }
+    this.onChange?.();
     return admitted;
   }
 
@@ -147,5 +150,32 @@ export class RoomStore {
     const r = this.#get(room);
     if (!r) return [];
     return [...r.lobby.values()].filter((e) => e.status === 'waiting' && this.#decide(room, e.id, 'admitted')).map((e) => e.id);
+  }
+
+  /** Settings worth surviving a restart (scheduled meetings). Lobby and co-hosts are live-only. */
+  snapshot() {
+    const out = {};
+    for (const [room, r] of this.rooms) {
+      if (!this.#get(room)) continue;
+      if (!r.locked && !r.waitingRoom && !r.passcode) continue;
+      out[room] = { locked: r.locked, waitingRoom: r.waitingRoom, passcode: r.passcode, touched: r.touched, keepUntil: r.keepUntil || 0 };
+    }
+    return out;
+  }
+
+  restore(data) {
+    for (const [room, v] of Object.entries(data || {})) {
+      if (typeof v !== 'object' || !v) continue;
+      this.rooms.set(room, {
+        locked: !!v.locked,
+        waitingRoom: !!v.waitingRoom,
+        passcode: typeof v.passcode === 'string' && PASSCODE_RE.test(v.passcode) ? v.passcode : null,
+        touched: Number(v.touched) || 0,
+        keepUntil: Number(v.keepUntil) || 0,
+        lobby: new Map(),
+        coHosts: new Set(),
+      });
+      this.#get(room); // drops it right away if already expired
+    }
   }
 }

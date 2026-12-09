@@ -326,3 +326,22 @@ test('mute-all by a co-host skips the owner', async () => {
   assert.deepEqual(await r.json(), { muted: 1 });
   assert.deepEqual(calls.filter((x) => x[0] === 'mute').map((x) => x[2]), ['bob-1']);
 });
+
+test('schedule: only the creator can pre-set a passcode and waiting room', async () => {
+  const room = 'sched-room';
+  const startsAt = Date.now() + 2 * 24 * 3600e3;
+  let r = await post('/api/schedule', { room, hostKey: 'nope'.padEnd(24, 'x'), startsAt, passcode: 'Meet2026' });
+  assert.equal(r.status, 403);
+  r = await post('/api/schedule', { room, hostKey: hostKeyFor(SECRET, room), startsAt: Date.now() + 365 * 24 * 3600e3 });
+  assert.equal(r.status, 400, 'too far ahead');
+  r = await post('/api/schedule', { room, hostKey: hostKeyFor(SECRET, room), startsAt, passcode: 'bad pass' });
+  assert.equal(r.status, 400, 'invalid passcode');
+  r = await post('/api/schedule', { room, hostKey: hostKeyFor(SECRET, room), startsAt, passcode: 'Meet2026', waitingRoom: true });
+  assert.deepEqual(await r.json(), { room, waitingRoom: true, passcode: 'Meet2026' });
+
+  // guests arriving early already face the passcode + waiting room
+  assert.equal((await join(room, 'Early bird')).status, 401);
+  assert.equal((await join(room, 'Early bird', undefined, 'Meet2026')).status, 202);
+  // the host walks straight in
+  assert.equal((await join(room, 'Host', hostKeyFor(SECRET, room))).status, 200);
+});
