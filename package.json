@@ -16,9 +16,13 @@
     "build": "npm run build -w web",
     "start": "npm run start -w server",
     "desktop": "npm run start -w desktop",
-    "desktop:dist": "npm run dist -w desktop"
+    "desktop:dist": "npm run dist -w desktop",
+    "e2e": "playwright test"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
   }
 }

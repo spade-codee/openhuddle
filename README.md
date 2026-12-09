@@ -4,6 +4,8 @@
 
 <p align="center">
   <a href="https://github.com/spade-codee/openhuddle/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/spade-codee/openhuddle/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/spade-codee/openhuddle/actions/workflows/e2e.yml"><img alt="E2E" src="https://github.com/spade-codee/openhuddle/actions/workflows/e2e.yml/badge.svg"></a>
+  <a href="https://github.com/spade-codee/openhuddle/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/spade-codee/openhuddle?style=flat&color=f5b83d"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2f6bff"></a>
   <img alt="Web + Desktop" src="https://img.shields.io/badge/platforms-web%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-3dd68c">
   <img alt="Powered by LiveKit" src="https://img.shields.io/badge/media-LiveKit%20SFU-f5b83d">
@@ -137,6 +139,7 @@ A small Linux VPS (2 vCPU / 4 GB) and a domain are enough for most teams.
    ```bash
    docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
    ```
+   Prefer not to build? Every release also publishes a multi-arch image: `ghcr.io/spade-codee/openhuddle:latest`.
 5. Open `https://meet.example.com`. Caddy fetches HTTPS certificates automatically.
 
 **Optional: cloud recording** (LiveKit Egress; allow ~2 CPU / 2 GB extra while recording):
@@ -163,6 +166,10 @@ Recordings land in `deploy/recordings/`. Hosts download them from **People → R
 </details>
 
 ## 🖥️ Desktop app
+
+**Download** the installer for macOS, Windows or Linux from [Releases](https://github.com/spade-codee/openhuddle/releases). Installed apps update themselves (**File → Check for Updates…**).
+
+Or run it from source:
 
 ```bash
 npm run build && npm start   # serve the built web app on :3000
@@ -216,13 +223,14 @@ openhuddle/
 ## ✅ Tests
 
 ```bash
-npm test --workspaces   # everything
+npm run e2e             # browser end-to-end tests (Playwright) against the real server
+npm test --workspaces   # all unit tests
 npm test -w server      # tokens, host controls, co-hosts, waiting room, scheduling, recording (no LiveKit needed)
 npm test -w web         # calendar invites (.ics / Google / Outlook)
 npm test -w desktop     # deep-link and server-address parsing
 ```
 
-CI runs the build, all unit tests and an API smoke test on every pull request.
+CI runs the build, all unit tests, an API smoke test and the Playwright suite on every pull request. Tagging `v*` builds signed-ready desktop installers and a multi-arch Docker image (see `.github/workflows/release.yml`).
 
 ## 🛠️ Troubleshooting
 
@@ -251,6 +259,18 @@ Have an idea? [Open an issue](https://github.com/spade-codee/openhuddle/issues/n
 ## 🤝 Contributing
 
 Contributions are very welcome. Read **[CONTRIBUTING.md](CONTRIBUTING.md)** to get set up, and please follow our **[Code of Conduct](CODE_OF_CONDUCT.md)**. Found a security issue? See **[SECURITY.md](SECURITY.md)**.
+
+## ⭐ Star history
+
+If OpenHuddle is useful to you, a star helps other people find it.
+
+<a href="https://star-history.com/#spade-codee/openhuddle&Date">
+  <img src="https://api.star-history.com/svg?repos=spade-codee/openhuddle&type=Date" alt="Star history chart for spade-codee/openhuddle" width="600">
+</a>
+
+## 🙏 Built on
+
+[LiveKit](https://github.com/livekit/livekit) (SFU, client SDKs, Egress) · [LiveKit Components](https://github.com/livekit/components-js) · [MediaPipe](https://github.com/google-ai-edge/mediapipe) (background segmentation, via `@livekit/track-processors`) · [React](https://react.dev) · [Vite](https://vite.dev) · [Electron](https://www.electronjs.org) · [Caddy](https://caddyserver.com) · [Playwright](https://playwright.dev)
 
 ## 📄 License
 

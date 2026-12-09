@@ -60,7 +60,8 @@
       "icon": "build/icon.png",
       "category": "Network",
       "target": [
-        "AppImage"
+        "AppImage",
+        "deb"
       ]
     },
     "protocols": [
@@ -70,6 +71,20 @@
           "openhuddle"
         ]
       }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "spade-codee",
+        "repo": "openhuddle"
+      }
     ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spade-codee/openhuddle"
   }
 }

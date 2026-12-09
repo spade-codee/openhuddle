@@ -7,3 +7,5 @@ desktop/dist/
 deploy/recordings/
 data/
 server/data/
+test-results/
+playwright-report/
