@@ -16,7 +16,7 @@ Web app + desktop app (macOS, Windows, Linux), powered by the open-source **Live
 - Co-hosts: the host can share host powers; co-hosts can't mute, remove or demote the host
 - Gallery or speaker view, pin anyone to the main view (double-click or 📌), paged gallery for big meetings
 - Cloud recording (host): one click records the whole meeting to MP4; everyone sees a REC badge and is told when it starts; host downloads from the People panel
-- Background blur (runs on your device; the model downloads from a CDN the first time you turn it on)
+- Background blur and virtual backgrounds (4 built-in; add your own in `web/public/backgrounds/`). Runs on your device; the model downloads from a CDN the first time you use it
 - Meeting security: waiting room (host admits/denies, admit all), passcodes (invite links carry `?pwd=`), lock
 - Raise hand (Alt+Y) with a hand queue in order raised; host can lower one or all hands
 - Emoji reactions (👍 👏 😂 😮 ❤️ 🎉) that float up over the call, plus pop-up notices for hands and joins
@@ -164,7 +164,7 @@ Browser / Desktop app ──HTTPS──► app server  (/api/token signs a LiveK
 
 1. Breakout rooms
 2. Accounts + scheduled meetings + calendar invites
-3. Virtual backgrounds, noise suppression, recording to S3
+3. Upload-your-own backgrounds, noise suppression, recording to S3
 4. Mobile apps (React Native, LiveKit SDK)
 
 ## License
