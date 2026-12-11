@@ -1,7 +1,7 @@
 // Pre-join screen: camera preview, mic level, device pickers and display name.
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { createLocalAudioTrack, createLocalVideoTrack, LocalAudioTrack, LocalVideoTrack, Room } from 'livekit-client';
-import { JoinChoices, colorFor, initials, navigate, prefs } from '../lib';
+import { JoinChoices, colorFor, desktopLink, inDesktopApp, initials, navigate, onDesktopOS, passcodeFromUrl, prefs } from '../lib';
 import { CamIcon, CamOffIcon, Logo, MicIcon, MicOffIcon } from './Icons';
 
 type Props = { room: string; onJoin: (c: JoinChoices) => void };
@@ -161,6 +161,12 @@ export default function PreJoin({ room, onJoin }: Props) {
           <button className="btn primary big" type="submit" disabled={!name.trim()}>
             Join now
           </button>
+          {!inDesktopApp && onDesktopOS && (
+            <a className="desktop-link" href={desktopLink(room, passcodeFromUrl() || prefs.get(`pwd:${room}`))}>
+              Open in the desktop app
+              <small>Needs OpenHuddle for Mac, Windows or Linux</small>
+            </a>
+          )}
         </form>
       </main>
     </div>

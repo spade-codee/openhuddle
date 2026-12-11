@@ -1,10 +1,16 @@
 // OpenHuddle desktop: a secure Electron shell around your OpenHuddle server.
 // The meeting UI is served by the server, so updating the server updates every desktop app.
-const { app, BrowserWindow, Menu, desktopCapturer, ipcMain, session, shell, systemPreferences } = require('electron');
+//
+// Extras over a browser:
+// - openhuddle://join/<room>?server=<origin>&pwd=<passcode> links open meetings directly
+// - a screen/window picker with live thumbnails for screen sharing
+// - camera/mic/screen permissions limited to your server
+const { app, BrowserWindow, Menu, desktopCapturer, dialog, ipcMain, session, shell, systemPreferences } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const DEFAULT_URL = process.env.OPENHUDDLE_URL || 'http://localhost:3000';
+const { PROTOCOL, normalizeUrl, parseDeepLink } = require('./links');
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 
 function readSettings() {
@@ -21,20 +27,10 @@ function writeSettings(s) {
 function serverUrl() {
   return readSettings().serverUrl || DEFAULT_URL;
 }
-function normalizeUrl(raw) {
-  let s = String(raw || '').trim();
-  if (!s) return null;
-  if (!/^https?:\/\//i.test(s)) s = (/^(localhost|127\.|\[::1\])/.test(s) ? 'http://' : 'https://') + s;
-  try {
-    const u = new URL(s);
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-    return u.origin;
-  } catch {
-    return null;
-  }
-}
+
 
 let win;
+let pendingLink = null; // a link that arrived before the window was ready
 
 function showSettings(reason) {
   win.loadFile(path.join(__dirname, 'settings.html'), {
@@ -42,15 +38,96 @@ function showSettings(reason) {
   });
 }
 
-async function openServer() {
+async function openServer(pathAndQuery = '') {
   try {
-    await win.loadURL(serverUrl());
+    await win.loadURL(serverUrl() + pathAndQuery);
   } catch {
     showSettings(`Couldn't reach ${serverUrl()}.`);
   }
 }
 
-function createWindow() {
+async function handleDeepLink(raw) {
+  const link = parseDeepLink(raw);
+  if (!link) return;
+  if (!win) {
+    pendingLink = raw;
+    return;
+  }
+  if (win.isMinimized()) win.restore();
+  win.focus();
+  // A link from a different server: ask before switching, never switch silently.
+  if (link.server && link.server !== serverUrl()) {
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question',
+      buttons: ['Switch server', 'Cancel'],
+      defaultId: 0,
+      cancelId: 1,
+      message: `This meeting is on ${link.server}`,
+      detail: `OpenHuddle is currently connected to ${serverUrl()}. Switch to ${link.server} to join?`,
+    });
+    if (response !== 0) return;
+    writeSettings({ ...readSettings(), serverUrl: link.server });
+  }
+  await openServer(`/${link.room}${link.pwd ? `?pwd=${encodeURIComponent(link.pwd)}` : ''}`);
+}
+
+// ---- screen/window picker ----
+let picker = null; // { window, sources: Map<id, DesktopCapturerSource>, resolve }
+
+function pickSource(sources) {
+  if (picker) {
+    picker.window.focus();
+    return Promise.resolve(null); // one picker at a time
+  }
+  return new Promise((resolve) => {
+    const pw = new BrowserWindow({
+      parent: win,
+      modal: true,
+      width: 760,
+      height: 560,
+      resizable: true,
+      minimizable: false,
+      maximizable: false,
+      title: 'Share your screen',
+      backgroundColor: '#0f1115',
+      webPreferences: { preload: path.join(__dirname, 'picker-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    });
+    pw.setMenu(null);
+    picker = { window: pw, sources: new Map(sources.map((s) => [s.id, s])), resolve };
+    pw.on('closed', () => {
+      if (picker?.window === pw) {
+        picker.resolve(null);
+        picker = null;
+      }
+    });
+    pw.loadFile(path.join(__dirname, 'picker.html'));
+  });
+}
+
+const fromPicker = (e) => picker && e.sender === picker.window.webContents;
+
+ipcMain.handle('picker:sources', (e) => {
+  if (!fromPicker(e)) return [];
+  return [...picker.sources.values()].map((s) => ({
+    id: s.id,
+    name: s.name,
+    kind: s.id.startsWith('screen:') ? 'screen' : 'window',
+    thumbnail: s.thumbnail?.isEmpty() ? null : s.thumbnail.toDataURL(),
+    icon: s.appIcon && !s.appIcon.isEmpty() ? s.appIcon.toDataURL() : null,
+  }));
+});
+
+ipcMain.handle('picker:choose', (e, id, withAudio) => {
+  if (!fromPicker(e)) return;
+  const source = typeof id === 'string' ? picker.sources.get(id) : null;
+  const { resolve, window } = picker;
+  picker = null;
+  resolve(source ? { source, withAudio: !!withAudio } : null);
+  window.close();
+});
+
+
+function createWindow(initialLink) {
   win = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -83,15 +160,23 @@ function createWindow() {
     return allowed.has(permission) && trusted(origin || wc?.getURL() || '');
   });
 
-  // Screen sharing. macOS 15+ shows the native system picker; elsewhere we share the main screen.
-  // (A custom in-app window picker is a good follow-up.)
+  // Screen sharing. macOS 15+ shows the native system picker; elsewhere our own picker.
   session.defaultSession.setDisplayMediaRequestHandler(
     async (request, callback) => {
       if (!trusted(request.frame?.url || '')) return callback({});
       try {
-        const sources = await desktopCapturer.getSources({ types: ['screen'] });
-        if (!sources.length) return callback({});
-        callback({ video: sources[0], ...(process.platform === 'win32' ? { audio: 'loopback' } : {}) });
+        const sources = await desktopCapturer.getSources({
+          types: ['screen', 'window'],
+          thumbnailSize: { width: 320, height: 200 },
+          fetchWindowIcons: true,
+        });
+        // Don't offer our own windows (sharing them causes a hall-of-mirrors).
+        const ours = new Set(BrowserWindow.getAllWindows().map((w) => w.getMediaSourceId()));
+        const choice = await pickSource(sources.filter((s) => !ours.has(s.id)));
+        if (!choice) return callback({});
+        // System audio capture is only available on Windows.
+        const audio = choice.withAudio && process.platform === 'win32' ? { audio: 'loopback' } : {};
+        callback({ video: choice.source, ...audio });
       } catch {
         callback({});
       }
@@ -110,7 +195,12 @@ function createWindow() {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url);
   });
 
-  openServer();
+  if (initialLink) {
+    pendingLink = null;
+    handleDeepLink(initialLink);
+  } else {
+    openServer();
+  }
 }
 
 function buildMenu() {
@@ -146,11 +236,30 @@ ipcMain.handle('openhuddle:set-server', async (e, raw) => {
   return { ok: true };
 });
 
-// One window only; a second launch focuses the existing one.
+// Register openhuddle:// links (dev runs need the script path passed along).
+if (process.defaultApp && process.argv.length >= 2) {
+  app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [path.resolve(process.argv[1])]);
+} else {
+  app.setAsDefaultProtocolClient(PROTOCOL);
+}
+const linkFromArgv = (argv) => argv.find((a) => typeof a === 'string' && a.startsWith(`${PROTOCOL}://`));
+
+// macOS delivers links through open-url (possibly before ready).
+app.on('open-url', (e, url) => {
+  e.preventDefault();
+  handleDeepLink(url);
+});
+
+// Lets the web app know it's running inside the desktop app.
+app.userAgentFallback = `${app.userAgentFallback} OpenHuddleDesktop/${app.getVersion()}`;
+
+// One window only; a second launch focuses the existing one (Windows/Linux links arrive here).
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, argv) => {
+    const link = linkFromArgv(argv);
+    if (link) return handleDeepLink(link);
     if (win) {
       if (win.isMinimized()) win.restore();
       win.focus();
@@ -164,7 +273,8 @@ if (!app.requestSingleInstanceLock()) {
       await systemPreferences.askForMediaAccess('camera').catch(() => {});
     }
     buildMenu();
-    createWindow();
+    pendingLink = pendingLink || linkFromArgv(process.argv) || null;
+    createWindow(pendingLink);
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });

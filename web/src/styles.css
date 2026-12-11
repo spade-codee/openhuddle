@@ -334,3 +334,7 @@ span.chip { cursor: default; }
   .header-right .chip:first-of-type { font-size: 0; gap: 0; } /* icon-only invite button */
   .header-right .chip:first-of-type svg { width: 18px; height: 18px; }
 }
+
+.desktop-link { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--muted); font-size: .9rem; text-decoration: none; padding: 6px; border-radius: 8px; }
+.desktop-link:hover { color: var(--text); background: var(--panel); }
+.desktop-link small { font-size: .75rem; opacity: .8; }

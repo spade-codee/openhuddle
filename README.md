@@ -76,6 +76,11 @@ npm run desktop        # opens the OpenHuddle desktop window
 
 The desktop app opens `http://localhost:3000` by default. Change it anytime with **File → Change Server…** (e.g. to `meet.yourdomain.com`).
 
+Desktop extras:
+- **Meeting links open in the app:** `openhuddle://join/<code>?server=<your server>&pwd=<passcode>`. The pre-join page in a browser shows **Open in the desktop app**. If a link points to a different server, the app asks before switching.
+- **Screen picker** with thumbnails for whole screens or single windows (macOS 15+ uses Apple's own picker). On Windows you can also share computer sound.
+- Camera, mic and screen access are only granted to your configured server.
+
 ## Step 5 — Build installable desktop apps
 
 ```bash
@@ -117,7 +122,8 @@ Logs: `docker compose -f deploy/docker-compose.yml logs -f`
 ## Tests
 
 ```bash
-npm test -w server     # token + host-control API tests (no LiveKit needed)
+npm test -w server     # token, host-control, waiting-room API tests (no LiveKit needed)
+npm test -w desktop    # deep-link / server-address parsing
 ```
 
 ## How it works
