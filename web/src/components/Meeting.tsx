@@ -1,6 +1,7 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
 import { useCaptions } from '../captions/useCaptions';
 import { CaptionsOverlay } from '../captions/CaptionsOverlay';
+import { Trans, useTranslation } from 'react-i18next';
 import { FormEvent, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   LiveKitRoom,
@@ -46,6 +47,7 @@ type Gate =
 const LOBBY_POLL_MS = 2000;
 
 export default function Meeting({ room, choices, onLeave }: Props) {
+  const { t } = useTranslation();
   const [gate, setGate] = useState<Gate>({ step: 'fetching' });
   const everConnected = useRef(false);
   // Which room we're in: the main meeting, or a breakout room (with its own token).
@@ -77,7 +79,7 @@ export default function Meeting({ room, choices, onLeave }: Props) {
           prefs.set(`pwd:${room}`, '');
           setGate({ step: 'passcode', error: passcode !== undefined ? e.message : undefined });
         } else {
-          setGate({ step: 'error', title: "Couldn't join", message: (e as Error).message || 'Could not join the meeting.' });
+          setGate({ step: 'error', title: t('meeting.cantJoin'), message: (e as Error).message || t('meeting.cantJoinMsg') });
         }
       }
     },
@@ -103,13 +105,13 @@ export default function Meeting({ room, choices, onLeave }: Props) {
           return;
         }
         if (r.status === 'denied') {
-          setGate({ step: 'error', title: "The host didn't let you in", message: 'You can try again later or contact the host.' });
+          setGate({ step: 'error', title: t('meeting.denied'), message: t('meeting.deniedMsg') });
           return;
         }
       } catch (e) {
         if (stopped) return;
         if (e instanceof ApiError && e.status === 404) {
-          setGate({ step: 'error', title: 'Request expired', message: e.message });
+          setGate({ step: 'error', title: t('meeting.expired'), message: e.message });
           return;
         }
         // network blip: keep trying
@@ -133,10 +135,10 @@ export default function Meeting({ room, choices, onLeave }: Props) {
         <p className="error">{gate.message}</p>
         <div className="row">
           <button className="btn primary" onClick={() => request()}>
-            Try again
+            {t('meeting.tryAgain')}
           </button>
           <button className="btn ghost" onClick={() => onLeave()}>
-            Back
+            {t('common.back')}
           </button>
         </div>
       </div>
@@ -149,9 +151,9 @@ export default function Meeting({ room, choices, onLeave }: Props) {
     return (
       <div className="center-screen">
         <div className="pulse" aria-hidden />
-        <h2>Waiting for the host to let you in</h2>
+        <h2>{t('meeting.waiting')}</h2>
         <p className="muted">
-          Meeting <code>{room}</code> · You'll join automatically once you're admitted.
+          <Trans i18nKey="meeting.waitingMsg" values={{ room }} components={{ code: <code /> }} />
         </p>
         <button
           className="btn ghost"
@@ -160,12 +162,12 @@ export default function Meeting({ room, choices, onLeave }: Props) {
             onLeave();
           }}
         >
-          Leave waiting room
+          {t('meeting.leaveWaiting')}
         </button>
       </div>
     );
   }
-  if (gate.step !== 'ready') return <div className="center-screen muted">Joining {room}…</div>;
+  if (gate.step !== 'ready') return <div className="center-screen muted">{t('meeting.joining', { room })}</div>;
   const conn = gate.conn;
   const act = active ?? { token: conn.token, breakout: null };
 
@@ -196,11 +198,11 @@ export default function Meeting({ room, choices, onLeave }: Props) {
         if (switching.current) return;
         // A disconnect before we ever connected means the media server was unreachable.
         if (everConnected.current) {
-          if (reason === DisconnectReason.PARTICIPANT_REMOVED) onLeave('The host removed you from the meeting.');
-          else if (reason === DisconnectReason.ROOM_DELETED) onLeave('The meeting has ended.');
-          else if (reason === DisconnectReason.DUPLICATE_IDENTITY) onLeave('You joined from another tab or device.');
+          if (reason === DisconnectReason.PARTICIPANT_REMOVED) onLeave(t('meeting.removed'));
+          else if (reason === DisconnectReason.ROOM_DELETED) onLeave(t('meeting.ended'));
+          else if (reason === DisconnectReason.DUPLICATE_IDENTITY) onLeave(t('meeting.duplicate'));
           else onLeave();
-        } else setGate({ step: 'error', title: "Couldn't join", message: `Couldn't connect to the media server at ${conn.url}. Is LiveKit running?` });
+        } else setGate({ step: 'error', title: t('meeting.cantJoin'), message: t('meeting.noMediaServer', { url: conn.url }) });
       }}
       onError={(e) => console.error('[openhuddle]', e)}
       onMediaDeviceFailure={() => console.warn('[openhuddle] camera or microphone unavailable')}
@@ -222,6 +224,7 @@ function MeetingBody(props: {
   breakout: BreakoutInfo | null;
   goTo: (next: { token: string; breakout: BreakoutInfo | null }, m?: { audio: boolean; video: boolean }) => void;
 }) {
+  const { t } = useTranslation();
   const { room, token, mainToken, isHost: isOwner, breakout, goTo } = props;
   // Host powers: the meeting owner, or anyone the owner made a co-host (live, via participant attributes).
   const { localParticipant } = useLocalParticipant();
@@ -255,7 +258,7 @@ function MeetingBody(props: {
   // Tell people when they gain or lose co-host powers.
   const prevCo = useRef(isCoHost);
   useEffect(() => {
-    if (prevCo.current !== isCoHost) push(isCoHost ? '⭐ The host made you a co-host' : 'You are no longer a co-host', 6000);
+    if (prevCo.current !== isCoHost) push(isCoHost ? t('meeting.madeCohost') : t('meeting.noLongerCohost'), 6000);
     prevCo.current = isCoHost;
   }, [isCoHost, push]);
   const recording = useRecording(token, isHost);
@@ -286,7 +289,7 @@ function MeetingBody(props: {
       />
       {isHost && waiting > 0 && side !== 'people' && (
         <button className="lobby-banner" onClick={() => setSide('people')}>
-          🚪 {waiting === 1 ? `${host.settings!.lobby[0].name} is` : `${waiting} people are`} waiting to join · <strong>Review</strong>
+          🚪 {waiting === 1 ? t('meeting.oneWaiting', { name: host.settings!.lobby[0].name }) : t('meeting.manyWaiting', { count: waiting })} · <strong>{t('meeting.review')}</strong>
         </button>
       )}
       <ConnectionBanner />
@@ -297,7 +300,7 @@ function MeetingBody(props: {
             layout={layout}
             stage={
               board.state.active ? (
-                <Suspense fallback={<div className="center-screen muted">Loading whiteboard…</div>}>
+                <Suspense fallback={<div className="center-screen muted">{t('meeting.loadingWhiteboard')}</div>}>
                   <WhiteboardCanvas token={token} board={board} canDraw={canDraw} isHost={isHost} canClose={canCloseBoard} />
                 </Suspense>
               ) : undefined
@@ -344,6 +347,7 @@ function MeetingHeader(props: {
   peopleOpen: boolean;
   onPeople: () => void;
 }) {
+  const { t } = useTranslation();
   const { room, isHost, isOwner, passcode, waiting, recording, layout, onLayout, peopleOpen, onPeople } = props;
   const participants = useParticipants();
   const [copied, setCopied] = useState(false);
@@ -354,7 +358,7 @@ function MeetingHeader(props: {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      prompt('Copy this meeting link:', meetingLink(room, passcode ?? (prefs.get(`pwd:${room}`) || null)));
+      prompt(t('meeting.copyPrompt'), meetingLink(room, passcode ?? (prefs.get(`pwd:${room}`) || null)));
     }
   }
 
@@ -362,9 +366,9 @@ function MeetingHeader(props: {
     <header className="meeting-header">
       <div className="brand small">
         <Logo size={22} /> <code>{room}</code>
-        {isHost && <span className="tag">{isOwner ? "You're the host" : "You're a co-host"}</span>}
+        {isHost && <span className="tag">{isOwner ? t('meeting.youreHost') : t('meeting.youreCohost')}</span>}
         {recording && (
-          <span className="rec" role="status" title="This meeting is being recorded">
+          <span className="rec" role="status" title={t('meeting.recordingTitle')}>
             REC
           </span>
         )}
@@ -372,16 +376,16 @@ function MeetingHeader(props: {
       <div className="header-right">
         <div className="seg" role="group" aria-label="Layout">
           <button className={layout === 'gallery' ? 'on' : ''} onClick={() => onLayout('gallery')} aria-pressed={layout === 'gallery'}>
-            Gallery
+            {t('meeting.gallery')}
           </button>
           <button className={layout === 'speaker' ? 'on' : ''} onClick={() => onLayout('speaker')} aria-pressed={layout === 'speaker'}>
-            Speaker
+            {t('meeting.speaker')}
           </button>
         </div>
-        <button className="chip" onClick={copy} title="Copy meeting link">
-          <LinkIcon size={16} /> {copied ? 'Link copied' : 'Copy invite link'}
+        <button className="chip" onClick={copy} title={t('meeting.copyLink')}>
+          <LinkIcon size={16} /> {copied ? t('meeting.linkCopied') : t('meeting.copyInvite')}
         </button>
-        <button className={`chip ${peopleOpen ? 'on' : ''}`} onClick={onPeople} title="People in this meeting" aria-pressed={peopleOpen}>
+        <button className={`chip ${peopleOpen ? 'on' : ''}`} onClick={onPeople} title={t('meeting.people')} aria-pressed={peopleOpen}>
           <UsersIcon size={16} /> {participants.length}
           {waiting > 0 && <span className="chip-badge">{waiting}</span>}
         </button>
@@ -391,18 +395,20 @@ function MeetingHeader(props: {
 }
 
 function ConnectionBanner() {
+  const { t } = useTranslation();
   const state = useConnectionState();
   if (state === ConnectionState.Connected) return null;
   const text =
     state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting
-      ? 'Connection lost. Reconnecting…'
+      ? t('meeting.reconnecting')
       : state === ConnectionState.Connecting
-        ? 'Connecting…'
+        ? t('meeting.connecting')
         : null;
   return text ? <div className="banner">{text}</div> : null;
 }
 
 function PasscodeForm(props: { room: string; error?: string; onSubmit: (pc: string) => void; onCancel: () => void }) {
+  const { t } = useTranslation();
   const [pc, setPc] = useState('');
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -410,21 +416,21 @@ function PasscodeForm(props: { room: string; error?: string; onSubmit: (pc: stri
   };
   return (
     <form className="center-screen narrow" onSubmit={submit}>
-      <h2>Enter the meeting passcode</h2>
+      <h2>{t('meeting.enterPasscode')}</h2>
       <p className="muted">
-        Meeting <code>{props.room}</code> is protected. Ask the host for the passcode.
+        <Trans i18nKey="meeting.protected" values={{ room: props.room }} components={{ code: <code /> }} />
       </p>
       <label className="field wide">
-        <span>Passcode</span>
+        <span>{t('meeting.passcode')}</span>
         <input autoFocus value={pc} onChange={(e) => setPc(e.target.value)} maxLength={20} autoComplete="off" spellCheck={false} />
       </label>
       {props.error && <p className="error">{props.error}</p>}
       <div className="row">
         <button className="btn primary" type="submit" disabled={!pc.trim()}>
-          Join
+          {t('common.join')}
         </button>
         <button className="btn ghost" type="button" onClick={props.onCancel}>
-          Back
+          {t('common.back')}
         </button>
       </div>
     </form>

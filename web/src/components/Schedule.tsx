@@ -1,5 +1,6 @@
 // Schedule a meeting for later: creates the meeting now, pre-sets its security on the server,
 // and hands back a calendar invite. Scheduled meetings are remembered on this device.
+import { useTranslation } from 'react-i18next';
 import { FormEvent, useMemo, useState } from 'react';
 import { MeetingInvite, downloadIcs, googleCalendarUrl, inviteText, outlookCalendarUrl } from '../calendar';
 import { createRoomCode, meetingLink, navigate, prefs } from '../lib';
@@ -50,6 +51,7 @@ export function toInvite(m: Scheduled): MeetingInvite {
 }
 
 export default function Schedule({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation();
   const init = useMemo(defaultStart, []);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(init.date);
@@ -64,8 +66,8 @@ export default function Schedule({ onDone }: { onDone: () => void }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     const start = new Date(`${date}T${time}`);
-    if (Number.isNaN(start.getTime())) return setError('Pick a date and time.');
-    if (start.getTime() < Date.now() - 5 * 60_000) return setError('That time has already passed.');
+    if (Number.isNaN(start.getTime())) return setError(t('schedule.pickTime'));
+    if (start.getTime() < Date.now() - 5 * 60_000) return setError(t('schedule.past'));
     setBusy(true);
     setError('');
     try {
@@ -77,8 +79,8 @@ export default function Schedule({ onDone }: { onDone: () => void }) {
         body: JSON.stringify({ room, hostKey: prefs.get(`host:${room}`), startsAt: start.getTime(), passcode, waitingRoom }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error || "Couldn't schedule the meeting.");
-      const m: Scheduled = { room, title: title.trim() || 'OpenHuddle meeting', startsAt: start.getTime(), minutes, passcode };
+      if (!res.ok) throw new Error(body.error || t('schedule.failed'));
+      const m: Scheduled = { room, title: title.trim() || t('schedule.defaultTitle'), startsAt: start.getTime(), minutes, passcode };
       saveScheduled([...loadScheduled(), m]);
       if (passcode) prefs.set(`pwd:${room}`, passcode);
       setMade(m);
@@ -93,26 +95,26 @@ export default function Schedule({ onDone }: { onDone: () => void }) {
 
   return (
     <form className="card schedule" onSubmit={submit}>
-      <h2>Schedule a meeting</h2>
+      <h2>{t('schedule.heading')}</h2>
       <label className="field">
-        <span>Title</span>
-        <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="OpenHuddle meeting" autoFocus />
+        <span>{t('schedule.title')}</span>
+        <input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={t('schedule.defaultTitle')} autoFocus />
       </label>
       <div className="field-row">
         <label className="field">
-          <span>Date</span>
+          <span>{t('schedule.date')}</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </label>
         <label className="field">
-          <span>Time</span>
+          <span>{t('schedule.time')}</span>
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
         </label>
         <label className="field">
-          <span>Length</span>
+          <span>{t('schedule.length')}</span>
           <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
             {[15, 30, 45, 60, 90, 120, 180].map((n) => (
               <option key={n} value={n}>
-                {n < 60 ? `${n} min` : `${n / 60} h${n % 60 ? ` ${n % 60} min` : ''}`}
+                {n < 60 ? t('common.minutes', { count: n }) : n % 60 ? t('schedule.hoursMinutes', { h: Math.floor(n / 60), m: n % 60 }) : t('schedule.hours', { h: n / 60 })}
               </option>
             ))}
           </select>
@@ -120,23 +122,22 @@ export default function Schedule({ onDone }: { onDone: () => void }) {
       </div>
       <label className="check">
         <input type="checkbox" checked={usePasscode} onChange={(e) => setUsePasscode(e.target.checked)} />
-        Require a passcode <small className="muted">(included in the invite link)</small>
+        {t('schedule.passcode')} <small className="muted">{t('schedule.passcodeHint')}</small>
       </label>
       <label className="check">
         <input type="checkbox" checked={waitingRoom} onChange={(e) => setWaitingRoom(e.target.checked)} />
-        Waiting room <small className="muted">(you admit each person)</small>
+        {t('schedule.waitingRoom')} <small className="muted">{t('schedule.waitingRoomHint')}</small>
       </label>
       <p className="muted small">
-        Times are in your time zone ({Intl.DateTimeFormat().resolvedOptions().timeZone}). You'll be the host when you join from this
-        browser.
+        {t('schedule.tzNote', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone })}
       </p>
       {error && <p className="error">{error}</p>}
       <div className="row left">
         <button className="btn primary" type="submit" disabled={busy}>
-          {busy ? 'Scheduling…' : 'Schedule'}
+          {busy ? t('schedule.scheduling') : t('home.schedule')}
         </button>
         <button className="btn ghost" type="button" onClick={onDone}>
-          Cancel
+          {t('common.cancel')}
         </button>
       </div>
     </form>
@@ -144,6 +145,7 @@ export default function Schedule({ onDone }: { onDone: () => void }) {
 }
 
 export function InviteCard({ meeting, onDone }: { meeting: Scheduled; onDone: () => void }) {
+  const { t } = useTranslation();
   const invite = toInvite(meeting);
   const [copied, setCopied] = useState('');
   const copy = async (what: string, text: string) => {
@@ -152,23 +154,23 @@ export function InviteCard({ meeting, onDone }: { meeting: Scheduled; onDone: ()
       setCopied(what);
       setTimeout(() => setCopied(''), 1800);
     } catch {
-      prompt('Copy this:', text);
+      prompt(t('schedule.copyThis'), text);
     }
   };
   return (
     <div className="card schedule">
-      <h2>Meeting scheduled</h2>
+      <h2>{t('schedule.scheduled')}</h2>
       <pre className="invite">{inviteText(invite)}</pre>
       <div className="row left wrap">
         <button className="btn primary" onClick={() => copy('invite', inviteText(invite))}>
-          {copied === 'invite' ? 'Copied!' : 'Copy invitation'}
+          {copied === 'invite' ? t('schedule.copied') : t('schedule.copyInvite')}
         </button>
         <button className="btn ghost" onClick={() => copy('link', invite.link)}>
-          {copied === 'link' ? 'Copied!' : 'Copy link'}
+          {copied === 'link' ? t('schedule.copied') : t('schedule.copyLink')}
         </button>
       </div>
       <div className="row left wrap cal-links">
-        <span className="muted">Add to calendar:</span>
+        <span className="muted">{t('schedule.addToCalendar')}</span>
         <a href={googleCalendarUrl(invite)} target="_blank" rel="noreferrer">
           Google
         </a>
@@ -181,10 +183,10 @@ export function InviteCard({ meeting, onDone }: { meeting: Scheduled; onDone: ()
       </div>
       <div className="row left">
         <button className="btn ghost" onClick={() => navigate(`/${meeting.room}`)}>
-          Start now
+          {t('schedule.startNow')}
         </button>
         <button className="linkish" onClick={onDone}>
-          Done
+          {t('schedule.done')}
         </button>
       </div>
     </div>

@@ -1,12 +1,15 @@
 import { FormEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createRoomCode, navigate, parseRoomInput } from '../lib';
 import { downloadIcs } from '../calendar';
 import { Logo, PlusIcon } from './Icons';
+import LanguagePicker from './LanguagePicker';
 import Schedule, { InviteCard, Scheduled, forgetScheduled, loadScheduled, toInvite } from './Schedule';
 
 type View = { kind: 'home' } | { kind: 'schedule' } | { kind: 'invite'; meeting: Scheduled };
 
 export default function Home() {
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,7 +22,7 @@ export default function Home() {
     try {
       navigate(`/${await createRoomCode()}`);
     } catch (e) {
-      setError((e as Error).message || 'Could not reach the server.');
+      setError((e as Error).message || t('common.serverUnreachable'));
       setBusy(false);
     }
   }
@@ -27,7 +30,7 @@ export default function Home() {
   function join(e: FormEvent) {
     e.preventDefault();
     const room = parseRoomInput(code);
-    if (!room) return setError('Enter a meeting code like abc-defg-hij, or paste a meeting link.');
+    if (!room) return setError(t('home.badCode'));
     navigate(`/${room}`);
   }
 
@@ -42,26 +45,27 @@ export default function Home() {
         <button className="brand linkish plain" onClick={back}>
           <Logo /> <span>OpenHuddle</span>
         </button>
+        <LanguagePicker />
       </header>
       <main className="home-main">
         {view.kind === 'schedule' && <Schedule onDone={back} />}
         {view.kind === 'invite' && <InviteCard meeting={view.meeting} onDone={back} />}
         {view.kind === 'home' && (
           <>
-            <h1>Video meetings that belong to you.</h1>
-            <p className="lede">Open source, self-hosted, no account needed. Start a meeting and share the link.</p>
+            <h1>{t('home.title')}</h1>
+            <p className="lede">{t('home.lede')}</p>
 
             <div className="home-actions">
               <button className="btn primary big" onClick={startNew} disabled={busy}>
-                <PlusIcon /> {busy ? 'Starting…' : 'New meeting'}
+                <PlusIcon /> {busy ? t('home.starting') : t('home.newMeeting')}
               </button>
               <button className="btn ghost big" onClick={() => setView({ kind: 'schedule' })}>
-                Schedule
+                {t('home.schedule')}
               </button>
               <form className="join-form" onSubmit={join}>
                 <input
-                  aria-label="Meeting code or link"
-                  placeholder="Enter a code or link"
+                  aria-label={t('home.codeLabel')}
+                  placeholder={t('home.codePlaceholder')}
                   value={code}
                   onChange={(e) => {
                     setCode(e.target.value);
@@ -69,7 +73,7 @@ export default function Home() {
                   }}
                 />
                 <button className="btn ghost" type="submit" disabled={!code.trim()}>
-                  Join
+                  {t('home.join')}
                 </button>
               </form>
             </div>
@@ -84,15 +88,16 @@ export default function Home() {
 }
 
 function Upcoming({ list, onOpen, onChange }: { list: Scheduled[]; onOpen: (m: Scheduled) => void; onChange: (l: Scheduled[]) => void }) {
+  const { t, i18n } = useTranslation();
   const now = Date.now();
   return (
-    <section className="upcoming" aria-label="Your scheduled meetings">
-      <h2>Upcoming</h2>
+    <section className="upcoming" aria-label={t('home.upcomingLabel')}>
+      <h2>{t('home.upcoming')}</h2>
       <ul>
         {list.map((m) => {
           const live = m.startsAt - 10 * 60_000 <= now && now <= m.startsAt + m.minutes * 60_000;
-          const day = new Date(m.startsAt).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-          const at = new Date(m.startsAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const day = new Date(m.startsAt).toLocaleDateString(i18n.language, { weekday: 'short', month: 'short', day: 'numeric' });
+          const at = new Date(m.startsAt).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' });
           return (
             <li key={m.room} className={live ? 'live' : ''}>
               <div className="when">
@@ -102,17 +107,17 @@ function Upcoming({ list, onOpen, onChange }: { list: Scheduled[]; onOpen: (m: S
               <div className="what">
                 <span className="title">{m.title}</span>
                 <span className="muted small">
-                  {m.minutes} min · <code>{m.room}</code>
+                  {t('common.minutes', { count: m.minutes })} · <code>{m.room}</code>
                 </span>
               </div>
               <div className="actions">
                 <button className={`btn small ${live ? 'primary' : 'ghost'}`} onClick={() => navigate(`/${m.room}`)}>
-                  Start
+                  {t('home.start')}
                 </button>
                 <button className="linkish" onClick={() => onOpen(m)}>
-                  Invite
+                  {t('home.invite')}
                 </button>
-                <button className="linkish" onClick={() => downloadIcs(toInvite(m))} title="Download calendar file">
+                <button className="linkish" onClick={() => downloadIcs(toInvite(m))} title={t('home.downloadIcs')}>
                   .ics
                 </button>
                 <button
@@ -121,8 +126,8 @@ function Upcoming({ list, onOpen, onChange }: { list: Scheduled[]; onOpen: (m: S
                     forgetScheduled(m.room);
                     onChange(loadScheduled());
                   }}
-                  title="Remove from this list"
-                  aria-label={`Remove ${m.title} from the list`}
+                  title={t('home.removeTitle')}
+                  aria-label={t('home.removeLabel', { title: m.title })}
                 >
                   ✕
                 </button>

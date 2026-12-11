@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDataChannel, useLocalParticipant, useRoomContext } from '@livekit/components-react';
 import { Participant, RoomEvent } from 'livekit-client';
 import { prefs } from '../lib';
+import i18n from '../i18n';
 import { captureTrack } from './capture';
 import { cleanCaption, formatTranscript, Segmenter, type Segment, type TranscriptLine } from './segmenter';
 import { getTranscriber, type TranscriberStatus } from './transcriber';
@@ -102,7 +103,7 @@ export function useCaptions(roomName: string, notify?: (text: string, ms?: numbe
   const prevOthers = useRef(false);
   useEffect(() => {
     if (othersOn && !prevOthers.current && share && notify)
-      notify('💬 Someone turned on captions. Your speech is transcribed on your device for them.', 6000);
+      notify(i18n.t('captions.othersOn'), 6000);
     prevOthers.current = othersOn;
   }, [othersOn, share, notify]);
 
