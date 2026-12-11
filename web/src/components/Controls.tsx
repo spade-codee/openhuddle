@@ -9,7 +9,7 @@ import { apiCall } from '../lib';
 import { useMeeting } from './MeetingContext';
 import { REACTIONS } from './Reactions';
 import { BACKGROUNDS, blurSupported, thumbUrl, useBackgroundBlur } from './useBackgroundBlur';
-import { useNoiseSuppression } from './useNoiseSuppression';
+import { NoiseMode, useNoiseSuppression } from './useNoiseSuppression';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? '⌘' : 'Ctrl';
@@ -242,13 +242,15 @@ function DeviceSettings({
       </div>
       <Picker label="Microphone" sel={mics} />
       {noise.supported && (
-        <label className="switch row-switch">
-          <span className="switch-text">
-            Remove background noise
-            <small className="muted">{noise.busy ? 'Loading…' : 'Keyboards, fans, chatter · runs on your device'}</small>
+        <label className="device-select">
+          <span>
+            Noise removal <small className="muted">{noise.busy ? '· loading…' : '· runs on your device'}</small>
           </span>
-          <input type="checkbox" checked={noise.enabled} disabled={noise.busy} onChange={(e) => noise.toggle(e.target.checked)} />
-          <span className="track" aria-hidden />
+          <select value={noise.mode} disabled={noise.busy} onChange={(e) => noise.choose(e.target.value as NoiseMode)}>
+            <option value="off">Off</option>
+            <option value="standard">Standard (RNNoise)</option>
+            <option value="enhanced">Enhanced (DeepFilterNet3)</option>
+          </select>
         </label>
       )}
       {noise.error && <p className="error">{noise.error}</p>}

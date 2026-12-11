@@ -1,5 +1,8 @@
-// Neural noise removal for your microphone (RNNoise, compiled to WebAssembly, in an AudioWorklet).
-// Runs entirely on your device. The ~100 KB wasm and the worklet load only when it's switched on.
+// Neural noise removal for your microphone. Two engines, both running on your device:
+// - Standard: RNNoise (WebAssembly AudioWorklet), self-hosted, ~100 KB, loads when switched on.
+// - Enhanced: DeepFilterNet3 via longpipe (suggested by @sb2702 in #16). Higher quality; its model
+//   files download from longpipe's CDN unless VITE_LONGPIPE_WEIGHTS_URL points at your own copy.
+//   Falls back to RNNoise automatically where WebAssembly SIMD is missing. Audio never leaves the device.
 import { useCallback, useEffect, useState } from 'react';
 import { useLocalParticipant } from '@livekit/components-react';
 import { AudioProcessorOptions, LocalAudioTrack, ParticipantEvent, Track, TrackProcessor } from 'livekit-client';
@@ -52,12 +55,52 @@ export function createNoiseProcessor(): TrackProcessor<Track.Kind.Audio, AudioPr
   return processor;
 }
 
-const isOurs = (t?: LocalAudioTrack) => t?.getProcessor()?.name === 'openhuddle-rnnoise';
+/** Enhanced engine: longpipe's AudioDenoiser (DeepFilterNet3, RNNoise fallback) as a LiveKit processor. */
+export function createDeepFilterProcessor(onError?: (msg: string) => void): TrackProcessor<Track.Kind.Audio, AudioProcessorOptions> {
+  let denoiser: { outputTrack: MediaStreamTrack; ready: Promise<boolean>; destroy(): void } | null = null;
+  const processor: TrackProcessor<Track.Kind.Audio, AudioProcessorOptions> = {
+    name: 'openhuddle-dfn',
+    async init({ track }) {
+      const { AudioDenoiser } = await import('longpipe/audio');
+      const weightsBaseUrl = (import.meta.env.VITE_LONGPIPE_WEIGHTS_URL as string | undefined) || undefined;
+      denoiser = new AudioDenoiser(track, { model: 'auto', weightsBaseUrl, onError: (m: string) => onError?.(m) });
+      // Wait until the model is live, so the track we hand LiveKit is the denoised one.
+      if (!(await denoiser.ready)) {
+        denoiser.destroy();
+        denoiser = null;
+        throw new Error("The enhanced noise model couldn't load.");
+      }
+      processor.processedTrack = denoiser.outputTrack;
+    },
+    async restart(opts) {
+      await processor.destroy();
+      await processor.init(opts);
+    },
+    async destroy() {
+      denoiser?.destroy();
+      denoiser = null;
+      processor.processedTrack = undefined;
+    },
+  };
+  return processor;
+}
+
+export type NoiseMode = 'off' | 'standard' | 'enhanced';
+const PROCESSOR_FOR: Record<Exclude<NoiseMode, 'off'>, string> = { standard: 'openhuddle-rnnoise', enhanced: 'openhuddle-dfn' };
+const currentMode = (t?: LocalAudioTrack): NoiseMode => {
+  const n = t?.getProcessor()?.name;
+  return n === PROCESSOR_FOR.enhanced ? 'enhanced' : n === PROCESSOR_FOR.standard ? 'standard' : 'off';
+};
+function readMode(): NoiseMode {
+  const v = prefs.get('noise');
+  if (v === 'off' || v === 'enhanced' || v === 'standard') return v;
+  return 'standard'; // default (and older 'on')
+}
 
 export function useNoiseSuppression() {
   const { localParticipant } = useLocalParticipant();
-  // On by default where supported: it's light (a few % of one core) and helps everyone else in the call.
-  const [enabled, setEnabled] = useState(prefs.get('noise') !== 'off' && noiseSuppressionSupported());
+  // Standard by default where supported: light (a few % of one core), self-hosted, helps everyone in the call.
+  const [mode, setMode] = useState<NoiseMode>(() => (noiseSuppressionSupported() ? readMode() : 'off'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -67,25 +110,34 @@ export function useNoiseSuppression() {
   );
 
   const apply = useCallback(
-    async (on: boolean) => {
+    async (next: NoiseMode) => {
       const track = micTrack();
       if (!track) return; // mic off: applied when it comes on
-      if (on && !isOurs(track)) await track.setProcessor(createNoiseProcessor());
-      if (!on && isOurs(track)) await track.stopProcessor();
+      if (currentMode(track) === next) return;
+      if (next === 'off') return track.stopProcessor();
+      if (track.getProcessor()) await track.stopProcessor();
+      await track.setProcessor(next === 'enhanced' ? createDeepFilterProcessor() : createNoiseProcessor());
     },
     [micTrack],
   );
 
-  const toggle = useCallback(
-    async (on: boolean) => {
+  const choose = useCallback(
+    async (next: NoiseMode) => {
       setBusy(true);
       setError('');
       try {
-        await apply(on);
-        setEnabled(on);
-        prefs.set('noise', on ? 'on' : 'off');
+        await apply(next);
+        setMode(next);
+        prefs.set('noise', next);
       } catch (e) {
-        setError((e as Error).message || "Couldn't change noise removal.");
+        // Enhanced failed (offline CDN, no SIMD + no fallback…): keep the mic clean with Standard.
+        if (next === 'enhanced') {
+          await apply('standard').catch(() => {});
+          setMode('standard');
+          setError(`${(e as Error).message} Using Standard instead.`);
+        } else {
+          setError((e as Error).message || "Couldn't change noise removal.");
+        }
       } finally {
         setBusy(false);
       }
@@ -95,13 +147,18 @@ export function useNoiseSuppression() {
 
   // (Re)apply whenever the mic is published or unmuted, e.g. after switching it back on.
   useEffect(() => {
-    if (!enabled) return;
+    if (mode === 'off') return;
     const re = () => {
-      if (!isOurs(micTrack())) {
-        apply(true).catch(() => {
-          // Leave the plain mic working if the browser can't run the filter.
-          setEnabled(false);
-          setError('Noise removal is not available in this browser.');
+      if (currentMode(micTrack()) !== mode) {
+        apply(mode).catch(() => {
+          if (mode === 'enhanced') {
+            setMode('standard');
+            apply('standard').catch(() => {});
+          } else {
+            // Leave the plain mic working if the browser can't run the filter.
+            setMode('off');
+            setError('Noise removal is not available in this browser.');
+          }
         });
       }
     };
@@ -112,7 +169,16 @@ export function useNoiseSuppression() {
       localParticipant.off(ParticipantEvent.LocalTrackPublished, re);
       localParticipant.off(ParticipantEvent.TrackUnmuted, re);
     };
-  }, [enabled, apply, micTrack, localParticipant]);
+  }, [mode, apply, micTrack, localParticipant]);
 
-  return { enabled, busy, error, toggle, supported: noiseSuppressionSupported() };
+  return {
+    mode,
+    choose,
+    // Older callers: on/off.
+    enabled: mode !== 'off',
+    toggle: (on: boolean) => choose(on ? 'standard' : 'off'),
+    busy,
+    error,
+    supported: noiseSuppressionSupported(),
+  };
 }
