@@ -1,5 +1,6 @@
 // Participants panel. Everyone sees who's here; the host also gets mute / remove / mute all,
 // meeting security (lock, waiting room, passcode) and the waiting-room queue.
+import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { useParticipants } from '@livekit/components-react';
 import { Participant, Track } from 'livekit-client';
@@ -39,6 +40,7 @@ function Toggle(p: { label: string; hint: string; checked: boolean; disabled?: b
 }
 
 export default function People({ token, isHost, isOwner, host, recording, onClose }: Props) {
+  const { t, i18n } = useTranslation();
   const participants = useParticipants();
   const s = host.settings;
   const lobby = s?.lobby ?? [];
@@ -76,11 +78,11 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
   const raisedCount = participants.filter((p) => handRaisedAt(p.attributes)).length;
 
   return (
-    <aside className="side-panel" aria-label="People">
+    <aside className="side-panel" aria-label={t('people.label')}>
       <div className="chat-head">
-        <strong>People ({participants.length})</strong>
+        <strong>{t('people.title', { count: participants.length })}</strong>
         <button className="linkish" onClick={onClose}>
-          Close
+          {t('common.close')}
         </button>
       </div>
 
@@ -93,38 +95,38 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
               onClick={() =>
                 run('mute-all', async () => {
                   const r = await hostCall<{ muted: number }>(token, 'mute-all', {});
-                  setNote(r.muted ? `Muted ${r.muted} ${r.muted === 1 ? 'person' : 'people'}.` : 'Everyone else is already muted.');
+                  setNote(r.muted ? t('people.mutedN', { count: r.muted }) : t('people.allMuted'));
                 })
               }
             >
-              <MicOffIcon size={16} /> Mute all
+              <MicOffIcon size={16} /> {t('people.muteAll')}
             </button>
             {raisedCount > 0 && (
               <button
                 className="btn ghost small"
                 disabled={busy === 'lower-hands'}
-                onClick={() => run('lower-hands', () => hostCall(token, 'lower-hands', {}), 'All hands lowered.')}
+                onClick={() => run('lower-hands', () => hostCall(token, 'lower-hands', {}), t('people.handsLowered'))}
               >
-                ✋ Lower all ({raisedCount})
+                ✋ {t('people.lowerAll', { count: raisedCount })}
               </button>
             )}
           </div>
 
           <div className="security">
             <Toggle
-              label="Lock meeting"
-              hint="No one new can join"
+              label={t('people.lock')}
+              hint={t('people.lockHint')}
               checked={!!s?.locked}
               disabled={!s || busy === 'lock'}
-              onChange={(v) => run('lock', () => host.update({ locked: v }), v ? 'Meeting locked. No one new can join.' : 'Meeting unlocked.')}
+              onChange={(v) => run('lock', () => host.update({ locked: v }), v ? t('people.locked') : t('people.unlocked'))}
             />
             <Toggle
-              label="Waiting room"
-              hint="You admit each person"
+              label={t('schedule.waitingRoom')}
+              hint={t('people.waitingHint')}
               checked={!!s?.waitingRoom}
               disabled={!s || busy === 'waiting'}
               onChange={(v) =>
-                run('waiting', () => host.update({ waitingRoom: v }), v ? 'Waiting room on. New guests wait for you.' : 'Waiting room off. Anyone waiting was let in.')
+                run('waiting', () => host.update({ waitingRoom: v }), v ? t('people.waitingOn') : t('people.waitingOff'))
               }
             />
             <div className="passcode-row">
@@ -133,8 +135,8 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                   <span>
                     Passcode <code>{s.passcode}</code>
                   </span>
-                  <button className="linkish" disabled={busy === 'pc'} onClick={() => run('pc', () => host.update({ passcode: null }), 'Passcode removed.')}>
-                    Remove
+                  <button className="linkish" disabled={busy === 'pc'} onClick={() => run('pc', () => host.update({ passcode: null }), t('people.passcodeRemoved'))}>
+                    {t('people.remove')}
                   </button>
                 </>
               ) : (
@@ -143,21 +145,21 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                   onSubmit={(e) => {
                     e.preventDefault();
                     const v = pcDraft.trim();
-                    if (v) run('pc', () => host.update({ passcode: v }).then(() => setPcDraft('')), 'Passcode set. The invite link now includes it.');
+                    if (v) run('pc', () => host.update({ passcode: v }).then(() => setPcDraft('')), t('people.passcodeSet'));
                   }}
                 >
                   <input
-                    placeholder="Set a passcode"
+                    placeholder={t('people.setPasscode')}
                     value={pcDraft}
                     maxLength={20}
                     onChange={(e) => setPcDraft(e.target.value.replace(/[^A-Za-z0-9]/g, ''))}
-                    aria-label="New passcode"
+                    aria-label={t('people.newPasscode')}
                   />
                   <button className="btn ghost small" type="submit" disabled={pcDraft.length < 4 || busy === 'pc'}>
-                    Set
+                    {t('people.set')}
                   </button>
                   <button className="linkish" type="button" onClick={() => setPcDraft(randomPasscode())}>
-                    Generate
+                    {t('people.generate')}
                   </button>
                 </form>
               )}
@@ -167,10 +169,10 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
           {lobby.length > 0 && (
             <div className="lobby">
               <div className="lobby-head">
-                <strong>Waiting to join ({lobby.length})</strong>
+                <strong>{t('people.waitingToJoin', { count: lobby.length })}</strong>
                 {lobby.length > 1 && (
                   <button className="btn primary small" disabled={busy === 'admit-all'} onClick={() => run('admit-all', () => host.admit('all'))}>
-                    Admit all
+                    {t('people.admitAll')}
                   </button>
                 )}
               </div>
@@ -182,10 +184,10 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                     </span>
                     <span className="person-name">{e.name}</span>
                     <button className="btn primary small" disabled={busy === `admit:${e.id}`} onClick={() => run(`admit:${e.id}`, () => host.admit(e.id))}>
-                      Admit
+                      {t('people.admit')}
                     </button>
                     <button className="linkish" disabled={busy === `deny:${e.id}`} onClick={() => run(`deny:${e.id}`, () => host.deny(e.id))}>
-                      Deny
+                      {t('people.deny')}
                     </button>
                   </li>
                 ))}
@@ -196,7 +198,7 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
       )}
       {isHost && recording.recordings.length > 0 && (
         <details className="recordings">
-          <summary>Recordings ({recording.recordings.length})</summary>
+          <summary>{t('people.recordings', { count: recording.recordings.length })}</summary>
           <ul>
             {recording.recordings.map((r) => (
               <li key={r.file}>
@@ -206,7 +208,7 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                 </span>
                 {/* Signed links expire after 15 minutes; reopening the panel refreshes them. */}
                 <a href={r.url} download onClick={() => setTimeout(recording.refresh, 500)}>
-                  Download
+                  {t('people.download')}
                 </a>
               </li>
             ))}
@@ -232,16 +234,16 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
               </span>
               <span className="person-name">
                 {name}
-                {p.isLocal && <span className="muted"> (You)</span>}
-                {pHost && <span className="tag">Host</span>}
-                {!pHost && pCo && <span className="tag">Co-host</span>}
+                {p.isLocal && <span className="muted"> {t('people.youSuffix')}</span>}
+                {pHost && <span className="tag">{t('people.host')}</span>}
+                {!pHost && pCo && <span className="tag">{t('people.cohost')}</span>}
               </span>
               {hand > 0 && (
-                <span className="person-hand" title={`Hand raised at ${new Date(hand).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}>
+                <span className="person-hand" title={t('people.handAt', { time: new Date(hand).toLocaleTimeString(i18n.language, { hour: '2-digit', minute: '2-digit' }) })}>
                   ✋
                 </span>
               )}
-              <span className={`person-mic ${micOn ? '' : 'off'}`} aria-label={micOn ? 'Microphone on' : 'Microphone off'}>
+              <span className={`person-mic ${micOn ? '' : 'off'}`} aria-label={micOn ? t('people.micOn') : t('people.micOff')}>
                 {micOn ? <MicIcon size={16} /> : <MicOffIcon size={16} />}
               </span>
               {canAct && (
@@ -252,7 +254,7 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                       disabled={busy === `hand:${p.identity}`}
                       onClick={() => run(`hand:${p.identity}`, () => hostCall(token, 'lower-hand', { identity: p.identity }))}
                     >
-                      Lower hand
+                      {t('controls.lowerHand')}
                     </button>
                   )}
                   {isOwner && !pHost && (
@@ -263,11 +265,11 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                         run(
                           `co:${p.identity}`,
                           () => hostCall(token, 'cohost', { identity: p.identity, on: !pCo }),
-                          pCo ? `${name} is no longer a co-host.` : `${name} is now a co-host.`,
+                          pCo ? t('people.noLongerCohost', { name }) : t('people.nowCohost', { name }),
                         )
                       }
                     >
-                      {pCo ? 'Remove co-host' : 'Make co-host'}
+                      {pCo ? t('people.removeCohost') : t('people.makeCohost')}
                     </button>
                   )}
                   {micOn && mic?.trackSid && (
@@ -276,7 +278,7 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                       disabled={busy === `mute:${p.identity}`}
                       onClick={() => run(`mute:${p.identity}`, () => hostCall(token, 'mute', { identity: p.identity, trackSid: mic.trackSid }))}
                     >
-                      Mute
+                      {t('controls.mute')}
                     </button>
                   )}
                   {confirmRemove === p.identity ? (
@@ -285,20 +287,20 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                         className="linkish danger-text"
                         disabled={busy === `remove:${p.identity}`}
                         onClick={() =>
-                          run(`remove:${p.identity}`, () => hostCall(token, 'remove', { identity: p.identity }), `Removed ${name}.`).then(() =>
+                          run(`remove:${p.identity}`, () => hostCall(token, 'remove', { identity: p.identity }), t('people.removed', { name })).then(() =>
                             setConfirmRemove(null),
                           )
                         }
                       >
-                        Confirm
+                        {t('people.confirm')}
                       </button>
                       <button className="linkish" onClick={() => setConfirmRemove(null)}>
-                        Cancel
+                        {t('common.cancel')}
                       </button>
                     </>
                   ) : (
                     <button className="linkish" onClick={() => setConfirmRemove(p.identity)}>
-                      Remove
+                      {t('people.remove')}
                     </button>
                   )}
                 </span>

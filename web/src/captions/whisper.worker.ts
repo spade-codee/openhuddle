@@ -51,7 +51,7 @@ function load() {
   })();
   asr.catch((e) => {
     asr = null;
-    post({ type: 'error', message: `Couldn't load the speech model: ${(e as Error).message}` });
+    post({ type: 'error', message: (e as Error).message });
   });
   return asr;
 }

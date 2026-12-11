@@ -7,6 +7,7 @@ import { useLocalParticipant } from '@livekit/components-react';
 import { LocalVideoTrack, ParticipantEvent, Track } from 'livekit-client';
 import type { BackgroundProcessorWrapper } from '@livekit/track-processors';
 import { prefs } from '../lib';
+import i18n from '../i18n';
 
 export type BackgroundEffect = 'none' | 'blur' | `image:${string}`;
 
@@ -64,7 +65,7 @@ export function useBackgroundBlur() {
         return;
       }
       const mod = await loadMod();
-      if (!mod.supportsBackgroundProcessors()) throw new Error("This browser can't change backgrounds.");
+      if (!mod.supportsBackgroundProcessors()) throw new Error(i18n.t('errors.noBackgrounds'));
       if (current && typeof current.switchTo === 'function') {
         await current.switchTo(toSwitch(next));
       } else {
@@ -84,7 +85,7 @@ export function useBackgroundBlur() {
         setEffect(next);
         prefs.set('background', next);
       } catch (e) {
-        setError((e as Error).message || "Couldn't change your background.");
+        setError((e as Error).message || i18n.t('errors.background'));
       } finally {
         setBusy(false);
       }

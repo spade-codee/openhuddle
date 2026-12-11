@@ -10,6 +10,7 @@ import rnnoiseWorkletUrl from '@sapphi-red/web-noise-suppressor/rnnoiseWorklet.j
 import rnnoiseWasmUrl from '@sapphi-red/web-noise-suppressor/rnnoise.wasm?url';
 import rnnoiseSimdWasmUrl from '@sapphi-red/web-noise-suppressor/rnnoise_simd.wasm?url';
 import { prefs } from '../lib';
+import i18n from '../i18n';
 
 export const noiseSuppressionSupported = () =>
   typeof AudioWorkletNode !== 'undefined' && typeof WebAssembly !== 'undefined' && typeof AudioContext !== 'undefined';
@@ -68,7 +69,7 @@ export function createDeepFilterProcessor(onError?: (msg: string) => void): Trac
       if (!(await denoiser.ready)) {
         denoiser.destroy();
         denoiser = null;
-        throw new Error("The enhanced noise model couldn't load.");
+        throw new Error(i18n.t('errors.enhancedNoise'));
       }
       processor.processedTrack = denoiser.outputTrack;
     },
@@ -134,9 +135,9 @@ export function useNoiseSuppression() {
         if (next === 'enhanced') {
           await apply('standard').catch(() => {});
           setMode('standard');
-          setError(`${(e as Error).message} Using Standard instead.`);
+          setError(i18n.t('errors.usingStandard', { message: (e as Error).message }));
         } else {
-          setError((e as Error).message || "Couldn't change noise removal.");
+          setError((e as Error).message || i18n.t('errors.noise'));
         }
       } finally {
         setBusy(false);
@@ -157,7 +158,7 @@ export function useNoiseSuppression() {
           } else {
             // Leave the plain mic working if the browser can't run the filter.
             setMode('off');
-            setError('Noise removal is not available in this browser.');
+            setError(i18n.t('errors.noNoise'));
           }
         });
       }

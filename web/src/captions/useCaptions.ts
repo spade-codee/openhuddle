@@ -152,7 +152,7 @@ export function useCaptions(roomName: string, notify?: (text: string, ms?: numbe
             seg?.flush().forEach(handle); // finish the sentence that was cut off
           };
       })
-      .catch((e) => setStatus({ state: 'error', message: `Couldn't listen to your microphone: ${(e as Error).message}` }));
+      .catch((e) => setStatus({ state: 'error', message: (e as Error).message }));
 
     return () => {
       stopped = true;

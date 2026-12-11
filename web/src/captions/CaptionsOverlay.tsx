@@ -11,7 +11,7 @@ export function CaptionsOverlay({ lines, status, transcribing }: { lines: LiveLi
   return (
     <div className="captions" role="log" aria-live="polite" aria-label={t('captions.label')}>
       {loading && <div className="caption-status">{status.pct ? t('captions.loadingPct', { pct: status.pct }) : t('captions.loading')} {t('captions.firstTime')}</div>}
-      {failed && <div className="caption-status error">{status.message}</div>}
+      {failed && <div className="caption-status error">{t('captions.error', { message: status.message ?? '' })}</div>}
       {lines.map((l) => (
         <div key={l.identity} className={`caption-line ${l.final ? '' : 'partial'}`}>
           <span className="caption-name">{l.name}</span> {l.text}

@@ -1,6 +1,7 @@
 // Whiteboard session state for the whole call (open/closed, who opened it, hosts-only),
 // plus a tiny event bus so the lazy-loaded canvas receives remote changes when it's mounted.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import i18n from '../i18n';
 import { useDataChannel } from '@livekit/components-react';
 import { apiCall, hostCall } from '../lib';
 
@@ -29,7 +30,7 @@ export function useWhiteboard(token: string, notify: (text: string, ms?: number)
       const m = JSON.parse(decoder.decode(msg.payload));
       if (m?.type === 'state') {
         setState((prev) => {
-          if (!prev.active && m.active) notify(`✏️ ${m.openedBy || 'Someone'} opened the whiteboard`, 5000);
+          if (!prev.active && m.active) notify(i18n.t('whiteboard.openedNotice', { name: m.openedBy || i18n.t('common.someone') }), 5000);
           return { active: !!m.active, openedBy: m.openedBy ?? null, hostsOnly: !!m.hostsOnly };
         });
       } else if (m?.type === 'elements' && Array.isArray(m.elements)) {

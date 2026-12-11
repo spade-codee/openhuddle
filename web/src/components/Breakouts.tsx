@@ -2,6 +2,7 @@
 // - BreakoutPanel: host/co-host sets up rooms, assigns people, opens, broadcasts and closes.
 // - useBreakoutFlow: everyone else — the "you've been assigned" prompt, the in-room banner,
 //   host broadcasts, and the closing countdown that brings people back.
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDataChannel, useLocalParticipant, useParticipantAttribute, useParticipants } from '@livekit/components-react';
 import { apiCall, colorFor, hostCall, initials, isHostMetadata } from '../lib';
@@ -17,6 +18,7 @@ const POLL_MS = 4000;
 // ---------------------------------------------------------------------------------------------
 
 export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string; goTo: GoTo; onClose: () => void }) {
+  const { t } = useTranslation();
   const participants = useParticipants();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [count, setCount] = useState(2);
@@ -61,7 +63,7 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
   }, [setup?.closeAt]);
 
   const roomIds = Array.from({ length: count }, (_, i) => `b${i + 1}`);
-  const roomName = (i: number) => names[i]?.trim() || `Room ${i + 1}`;
+  const roomName = (i: number) => names[i]?.trim() || t('breakouts.roomN', { n: i + 1 });
 
   async function run(key: string, fn: () => Promise<unknown>, done?: string) {
     setBusy(key);
@@ -97,11 +99,11 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
   const unassigned = guests.filter((p) => !assign[p.identity]).length;
 
   return (
-    <aside className="side-panel breakouts" aria-label="Breakout rooms">
+    <aside className="side-panel breakouts" aria-label={t('controls.breakouts')}>
       <div className="chat-head">
-        <strong>Breakout rooms</strong>
+        <strong>{t('controls.breakouts')}</strong>
         <button className="linkish" onClick={onClose}>
-          Close
+          {t('common.close')}
         </button>
       </div>
 
@@ -109,7 +111,7 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
         {!open && (
           <div className="bo-setup">
             <label className="field">
-              <span>Number of rooms</span>
+              <span>{t('breakouts.count')}</span>
               <select
                 value={count}
                 onChange={(e) => {
@@ -125,7 +127,7 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
               </select>
             </label>
             <button className="btn ghost small" onClick={autoAssign} disabled={!guests.length}>
-              🔀 Assign automatically
+              🔀 {t('breakouts.auto')}
             </button>
           </div>
         )}
@@ -139,9 +141,9 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
                   <strong>{roomName(i)}</strong>
                 ) : (
                   <input
-                    aria-label={`Name of room ${i + 1}`}
+                    aria-label={t('breakouts.nameOf', { n: i + 1 })}
                     value={names[i] ?? ''}
-                    placeholder={`Room ${i + 1}`}
+                    placeholder={t('breakouts.roomN', { n: i + 1 })}
                     maxLength={40}
                     onChange={(e) => {
                       const n = [...names];
@@ -164,13 +166,13 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
                         })
                       }
                     >
-                      Join
+                      {t('common.join')}
                     </button>
                   </>
                 )}
               </div>
               <div className="bo-members">
-                {members.length === 0 && <span className="muted small">Nobody assigned</span>}
+                {members.length === 0 && <span className="muted small">{t('breakouts.nobody')}</span>}
                 {members.map((p) => (
                   <span key={p.identity} className="bo-chip" title={p.name || p.identity}>
                     <span className="mini-avatar" style={{ background: colorFor(p.identity) }}>
@@ -186,7 +188,7 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
 
         <details className="bo-assign" open={!open && guests.length > 0 && guests.length <= 12}>
           <summary>
-            Assign people {unassigned > 0 && <span className="muted">({unassigned} unassigned)</span>}
+            {t('breakouts.assign')} {unassigned > 0 && <span className="muted">{t('breakouts.unassigned', { count: unassigned })}</span>}
           </summary>
           <ul>
             {guests.map((p) => (
@@ -196,14 +198,14 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
                 </span>
                 <span className="person-name">{p.name || p.identity}</span>
                 <select
-                  aria-label={`Room for ${p.name || p.identity}`}
+                  aria-label={t('breakouts.roomFor', { name: p.name || p.identity })}
                   value={assign[p.identity] || ''}
                   onChange={(e) => {
                     setAssign({ ...assign, [p.identity]: e.target.value });
                     setDirty(true);
                   }}
                 >
-                  <option value="">Main room</option>
+                  <option value="">{t('breakouts.main')}</option>
                   {roomIds.map((id, i) => (
                     <option key={id} value={id}>
                       {roomName(i)}
@@ -212,7 +214,7 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
                 </select>
               </li>
             ))}
-            {guests.length === 0 && <li className="muted small">Nobody to assign yet. Guests appear here as they join.</li>}
+            {guests.length === 0 && <li className="muted small">{t('breakouts.noGuests')}</li>}
           </ul>
         </details>
       </div>
@@ -228,27 +230,27 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
               run('open', async () => {
                 await save();
                 await hostCall(mainToken, 'breakouts/open', {});
-              }, 'Rooms are open. People are being asked to join.')
+              }, t('breakouts.opened'))
             }
           >
-            Open {count} room{count === 1 ? '' : 's'}
+            {t('breakouts.open', { count })}
           </button>
         )}
         {open && (
           <>
             {dirty && (
-              <button className="btn ghost small" disabled={busy === 'save'} onClick={() => run('save', save, 'Changes sent.')}>
-                Apply changes
+              <button className="btn ghost small" disabled={busy === 'save'} onClick={() => run('save', save, t('breakouts.changesSent'))}>
+                {t('breakouts.apply')}
               </button>
             )}
             <form
               className="bo-broadcast"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (msg.trim()) run('bc', () => hostCall(mainToken, 'breakouts/broadcast', { text: msg }).then(() => setMsg('')), 'Message sent to all rooms.');
+                if (msg.trim()) run('bc', () => hostCall(mainToken, 'breakouts/broadcast', { text: msg }).then(() => setMsg('')), t('breakouts.broadcastSent'));
               }}
             >
-              <input value={msg} maxLength={300} placeholder="Message to all rooms" onChange={(e) => setMsg(e.target.value)} aria-label="Message to all rooms" />
+              <input value={msg} maxLength={300} placeholder={t('breakouts.broadcast')} onChange={(e) => setMsg(e.target.value)} aria-label={t('breakouts.broadcast')} />
               <button className="btn ghost small" type="submit" disabled={!msg.trim() || busy === 'bc'}>
                 📣 Send
               </button>
@@ -256,9 +258,9 @@ export function BreakoutPanel({ mainToken, goTo, onClose }: { mainToken: string;
             <button
               className="btn danger"
               disabled={busy === 'close' || closing !== null}
-              onClick={() => run('close', () => hostCall(mainToken, 'breakouts/close', { seconds: 60 }), 'Rooms close in 60 seconds.')}
+              onClick={() => run('close', () => hostCall(mainToken, 'breakouts/close', { seconds: 60 }), t('breakouts.closeIn60'))}
             >
-              {closing !== null ? `Closing in ${closing}s…` : 'Close all rooms'}
+              {closing !== null ? t('breakouts.closingIn', { s: closing }) : t('breakouts.closeAll')}
             </button>
           </>
         )}
@@ -281,6 +283,7 @@ export function useBreakoutFlow(opts: {
   goTo: GoTo;
   notify: (text: string, ms?: number) => void;
 }) {
+  const { t } = useTranslation();
   const { mainToken, breakout, goTo, notify } = opts;
   const { localParticipant } = useLocalParticipant();
   const assigned = useParticipantAttribute('breakout', { participant: localParticipant }) || '';
@@ -327,10 +330,10 @@ export function useBreakoutFlow(opts: {
   useDataChannel('breakout', (msg) => {
     try {
       const m = JSON.parse(decoder.decode(msg.payload));
-      if (m.type === 'broadcast' && typeof m.text === 'string') notify(`📣 ${m.from || 'Host'}: ${m.text.slice(0, 300)}`, 12000);
+      if (m.type === 'broadcast' && typeof m.text === 'string') notify(`📣 ${m.from || t('people.host')}: ${m.text.slice(0, 300)}`, 12000);
       if (m.type === 'closing' && typeof m.closeAt === 'number') {
         setCloseAt(m.closeAt);
-        notify('Breakout rooms are closing. You’ll return to the main room shortly.', 6000);
+        notify(t('breakouts.closingNotice'), 6000);
       }
     } catch {
       /* ignore malformed */
@@ -355,13 +358,13 @@ export function useBreakoutFlow(opts: {
   const ui = (
     <>
       {prompt && !breakout && (
-        <div className="bo-prompt" role="alertdialog" aria-label="Breakout room invitation">
+        <div className="bo-prompt" role="alertdialog" aria-label={t('breakouts.invitation')}>
           <div>
-            <strong>You've been assigned to {prompt.name}</strong>
-            <span className="muted small">Joining in {Math.max(0, Math.ceil((prompt.until - now) / 1000))}s…</span>
+            <strong>{t('breakouts.assigned', { name: prompt.name })}</strong>
+            <span className="muted small">{t('breakouts.joiningIn', { s: Math.max(0, Math.ceil((prompt.until - now) / 1000)) })}</span>
           </div>
           <button className="btn primary small" onClick={() => join(prompt.id)}>
-            Join now
+            {t('prejoin.joinNow')}
           </button>
           <button
             className="linkish"
@@ -370,23 +373,23 @@ export function useBreakoutFlow(opts: {
               setPrompt(null);
             }}
           >
-            Later
+            {t('breakouts.later')}
           </button>
         </div>
       )}
       {!prompt && !breakout && assigned && dismissed.current === assigned && (
         <button className="bo-pill" onClick={() => join(assigned)}>
-          Join your breakout room
+          {t('breakouts.joinYours')}
         </button>
       )}
       {breakout && (
         <div className="bo-banner" role="status">
           <span>
-            Breakout room · <strong>{breakout.name}</strong>
-            {closeAt && <> · closes in {Math.max(0, Math.ceil((closeAt - now) / 1000))}s</>}
+            {t('breakouts.inRoom')} · <strong>{breakout.name}</strong>
+            {closeAt && <> · {t('breakouts.closesIn', { s: Math.max(0, Math.ceil((closeAt - now) / 1000)) })}</>}
           </span>
           <button className="btn ghost small" onClick={backToMain}>
-            Return to main room
+            {t('breakouts.return')}
           </button>
         </div>
       )}
