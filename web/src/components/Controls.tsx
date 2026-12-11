@@ -8,7 +8,7 @@ import type { RecordingControls } from './useRecording';
 import { apiCall } from '../lib';
 import { useMeeting } from './MeetingContext';
 import { REACTIONS } from './Reactions';
-import { blurSupported, useBackgroundBlur } from './useBackgroundBlur';
+import { BACKGROUNDS, blurSupported, thumbUrl, useBackgroundBlur } from './useBackgroundBlur';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? '⌘' : 'Ctrl';
@@ -198,14 +198,44 @@ function DeviceSettings({ onClose, blur }: { onClose: () => void; blur: ReturnTy
       {canPickSpeaker && <Picker label="Speaker" sel={speakers} />}
       <Picker label="Camera" sel={cams} />
       {blurSupported() && (
-        <label className="switch row-switch">
-          <span className="switch-text">
-            Blur my background
-            <small className="muted">{blur.busy ? 'Loading…' : 'Runs on your device'}</small>
+        <div className="bg-picker">
+          <span className="bg-title">
+            Background <small className="muted">{blur.busy ? 'Loading…' : 'Runs on your device'}</small>
           </span>
-          <input type="checkbox" checked={blur.enabled} disabled={blur.busy} onChange={(e) => blur.toggle(e.target.checked)} />
-          <span className="track" aria-hidden />
-        </label>
+          <div className="bg-options" role="radiogroup" aria-label="Background">
+            <button
+              role="radio"
+              aria-checked={blur.effect === 'none'}
+              className={`bg-opt text ${blur.effect === 'none' ? 'on' : ''}`}
+              disabled={blur.busy}
+              onClick={() => blur.choose('none')}
+            >
+              None
+            </button>
+            <button
+              role="radio"
+              aria-checked={blur.effect === 'blur'}
+              className={`bg-opt text blur ${blur.effect === 'blur' ? 'on' : ''}`}
+              disabled={blur.busy}
+              onClick={() => blur.choose('blur')}
+            >
+              Blur
+            </button>
+            {BACKGROUNDS.map((bg) => (
+              <button
+                key={bg.id}
+                role="radio"
+                aria-checked={blur.effect === `image:${bg.id}`}
+                aria-label={bg.label}
+                title={bg.label}
+                className={`bg-opt ${blur.effect === `image:${bg.id}` ? 'on' : ''}`}
+                disabled={blur.busy}
+                onClick={() => blur.choose(`image:${bg.id}`)}
+                style={{ backgroundImage: `url(${thumbUrl(bg.id)})` }}
+              />
+            ))}
+          </div>
+        </div>
       )}
       {blur.error && <p className="error">{blur.error}</p>}
     </div>
