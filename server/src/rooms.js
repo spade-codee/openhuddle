@@ -33,7 +33,7 @@ export class RoomStore {
   #ensure(room) {
     let r = this.#get(room);
     if (!r) {
-      r = { locked: false, waitingRoom: false, passcode: null, touched: this.now(), lobby: new Map() };
+      r = { locked: false, waitingRoom: false, passcode: null, touched: this.now(), lobby: new Map(), coHosts: new Set() };
       this.rooms.set(room, r);
     }
     return r;
@@ -75,6 +75,18 @@ export class RoomStore {
       if (wasOn && !waitingRoom) admitted = this.admitAll(room);
     }
     return admitted;
+  }
+
+  /** Co-hosts are tracked by LiveKit identity (a rejoin gets a new identity, so it needs re-granting). */
+  setCoHost(room, identity, on) {
+    const r = this.#ensure(room);
+    r.touched = this.now();
+    if (on) r.coHosts.add(identity);
+    else r.coHosts.delete(identity);
+  }
+
+  isCoHost(room, identity) {
+    return !!this.#get(room)?.coHosts.has(identity);
   }
 
   checkPasscode(room, given) {

@@ -14,13 +14,16 @@ const fakeRoomService = {
     calls.push(['update', room, identity, opts.attributes]);
     return {};
   },
+  async getParticipant(room, identity) {
+    return { identity, metadata: JSON.stringify({ host: identity === HOST_ID() }) };
+  },
   async removeParticipant(room, identity) {
     calls.push(['remove', room, identity]);
   },
   async listParticipants(room) {
     calls.push(['list', room]);
     return [
-      { identity: HOST_ID(), tracks: [{ sid: 'TR_host_mic', source: 2, muted: false }], attributes: {} },
+      { identity: HOST_ID(), metadata: '{"host":true}', tracks: [{ sid: 'TR_host_mic', source: 2, muted: false }], attributes: {} },
       { identity: 'bob-1', tracks: [{ sid: 'TR_bob_mic', source: 2, muted: false }, { sid: 'TR_bob_cam', source: 1, muted: false }], attributes: { hand: '1700000000000' } },
       { identity: 'eve-1', tracks: [{ sid: 'TR_eve_mic', source: 2, muted: true }], attributes: { hand: '' } },
     ];
@@ -258,4 +261,68 @@ test('waiting room + passcode + lock combine: lock wins, then passcode, then lob
   assert.equal((await join(room, 'G', undefined, 'open1234')).status, 202);
   await post('/api/host/settings', { locked: true }, h.body.token);
   assert.equal((await join(room, 'G', undefined, 'open1234')).status, 403);
+});
+
+test('co-hosts: only the owner appoints; co-hosts get host powers but cannot touch the owner', async () => {
+  const room = 'cohost-room';
+  const h = await join(room, 'Owner', hostKeyFor(SECRET, room));
+  hostIdentity = h.body.identity;
+  const c = await join(room, 'Cora');
+  const g = await join(room, 'Gus');
+
+  // before: Cora is a guest
+  assert.equal((await post('/api/host/settings', { locked: false }, c.body.token)).status, 403);
+  // guests and co-hosts can't appoint
+  assert.equal((await post('/api/host/cohost', { identity: c.body.identity, on: true }, g.body.token)).status, 403);
+  assert.equal((await post('/api/host/cohost', { identity: hostIdentity, on: true }, h.body.token)).status, 400, 'owner already host');
+
+  calls.length = 0;
+  let r = await post('/api/host/cohost', { identity: c.body.identity, on: true }, h.body.token);
+  assert.deepEqual(await r.json(), { identity: c.body.identity, cohost: true });
+  assert.deepEqual(calls.at(-1), ['update', room, c.body.identity, { cohost: '1' }]);
+
+  // now Cora has host powers…
+  assert.equal((await post('/api/host/settings', { waitingRoom: true }, c.body.token)).status, 200);
+  assert.equal((await post('/api/host/mute', { identity: g.body.identity, trackSid: 'TR_x' }, c.body.token)).status, 200);
+  // …but not over the owner, and can't appoint others
+  for (const [path, body] of [
+    ['/api/host/mute', { identity: hostIdentity, trackSid: 'TR_host_mic' }],
+    ['/api/host/remove', { identity: hostIdentity }],
+    ['/api/host/lower-hand', { identity: hostIdentity }],
+  ]) {
+    const res = await post(path, body, c.body.token);
+    assert.equal(res.status, 403, path);
+    assert.match((await res.json()).error, /Co-hosts can't/);
+  }
+  assert.equal((await post('/api/host/cohost', { identity: g.body.identity, on: true }, c.body.token)).status, 403);
+  // the owner still can act on anyone
+  assert.equal((await post('/api/host/remove', { identity: c.body.identity }, h.body.token)).status, 200);
+
+  // demote
+  await post('/api/host/cohost', { identity: c.body.identity, on: false }, h.body.token);
+  assert.equal((await post('/api/host/settings', { locked: true }, c.body.token)).status, 403);
+  await post('/api/host/settings', { waitingRoom: false }, h.body.token);
+});
+
+test('co-host grants are per room', async () => {
+  const room = 'cohost-a';
+  const h = await join(room, 'Owner', hostKeyFor(SECRET, room));
+  hostIdentity = h.body.identity;
+  const c = await join(room, 'Cora');
+  await post('/api/host/cohost', { identity: c.body.identity, on: true }, h.body.token);
+  // a token for another room with the same identity string can't exist, but check the store is room-scoped
+  const other = await join('cohost-b', 'Cora');
+  assert.equal((await post('/api/host/settings', { locked: true }, other.body.token)).status, 403);
+});
+
+test('mute-all by a co-host skips the owner', async () => {
+  const room = 'muteall-co';
+  const h = await join(room, 'Owner', hostKeyFor(SECRET, room));
+  const c = await join(room, 'Cora');
+  hostIdentity = 'someone-else'; // listParticipants' first entry is now a different identity marked host
+  await post('/api/host/cohost', { identity: c.body.identity, on: true }, h.body.token);
+  calls.length = 0;
+  const r = await post('/api/host/mute-all', {}, c.body.token);
+  assert.deepEqual(await r.json(), { muted: 1 });
+  assert.deepEqual(calls.filter((x) => x[0] === 'mute').map((x) => x[2]), ['bob-1']);
 });

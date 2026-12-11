@@ -216,6 +216,7 @@ function Tile({ trackRef, width, fit, pinned, onPin }: TileProps) {
           {isScreen ? `${p.isLocal ? 'Your' : `${name}'s`} screen` : `${name}${p.isLocal ? ' (You)' : ''}`}
         </span>
         {!isScreen && isHostMetadata(p.metadata) && <span className="tag">Host</span>}
+        {!isScreen && !isHostMetadata(p.metadata) && attributes?.cohost && <span className="tag">Co-host</span>}
       </div>
     </div>
   );
