@@ -30,13 +30,13 @@ async function json<T>(res: Response): Promise<T> {
 }
 
 /** Starts a meeting. The host key that makes you its host is remembered on this device. */
-export async function createRoomCode(): Promise<string> {
-  const { room, hostKey } = await json<{ room: string; hostKey: string }>(await fetch('/api/new-room'));
+export async function createRoomCode(opts: { e2ee?: boolean } = {}): Promise<string> {
+  const { room, hostKey } = await json<{ room: string; hostKey: string }>(await fetch(`/api/new-room${opts.e2ee ? '?e2ee=1' : ''}`));
   prefs.set(`host:${room}`, hostKey);
   return room;
 }
 
-export type TokenResult = { kind: 'ok'; token: string; host: boolean } | { kind: 'waiting'; requestId: string };
+export type TokenResult = { kind: 'ok'; token: string; host: boolean; e2ee: boolean } | { kind: 'waiting'; requestId: string };
 
 /** Throws ApiError; `err.body.needsPasscode` means ask for (or re-ask for) the passcode. */
 export async function fetchToken(room: string, name: string, passcode?: string): Promise<TokenResult> {
@@ -45,12 +45,12 @@ export async function fetchToken(room: string, name: string, passcode?: string):
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ room, name, hostKey: prefs.get(`host:${room}`) || undefined, passcode: passcode || undefined }),
   });
-  const body = await json<{ token?: string; host?: boolean; waiting?: boolean; requestId?: string }>(res);
+  const body = await json<{ token?: string; host?: boolean; waiting?: boolean; requestId?: string; e2ee?: boolean }>(res);
   if (body.waiting && body.requestId) return { kind: 'waiting', requestId: body.requestId };
-  return { kind: 'ok', token: body.token!, host: !!body.host };
+  return { kind: 'ok', token: body.token!, host: !!body.host, e2ee: !!body.e2ee };
 }
 
-export type LobbyStatus = { status: 'waiting' } | { status: 'denied' } | { status: 'admitted'; token: string; host: boolean };
+export type LobbyStatus = { status: 'waiting' } | { status: 'denied' } | { status: 'admitted'; token: string; host: boolean; e2ee?: boolean };
 
 export async function pollLobby(requestId: string): Promise<LobbyStatus> {
   return json<LobbyStatus>(await fetch(`/api/lobby/${encodeURIComponent(requestId)}`));
@@ -130,8 +130,9 @@ export function navigate(path: string) {
   dispatchEvent(new PopStateEvent('popstate'));
 }
 
-export function meetingLink(room: string, passcode?: string | null) {
-  return `${location.origin}/${room}${passcode ? `?pwd=${encodeURIComponent(passcode)}` : ''}`;
+/** Invite link. An end-to-end encryption key goes in the #fragment, which is never sent to a server. */
+export function meetingLink(room: string, passcode?: string | null, key?: string | null) {
+  return `${location.origin}/${room}${passcode ? `?pwd=${encodeURIComponent(passcode)}` : ''}${key ? `#key=${key}` : ''}`;
 }
 
 // localStorage can throw (private mode, some embedded contexts) — never let it break the app.
@@ -172,8 +173,9 @@ export const inDesktopApp = typeof navigator !== 'undefined' && /OpenHuddleDeskt
 export const onDesktopOS =
   typeof navigator !== 'undefined' && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 
-export function desktopLink(room: string, passcode?: string | null) {
+export function desktopLink(room: string, passcode?: string | null, key?: string | null) {
   const q = new URLSearchParams({ server: location.origin });
   if (passcode) q.set('pwd', passcode);
+  if (key) q.set('key', key);
   return `openhuddle://join/${room}?${q}`;
 }

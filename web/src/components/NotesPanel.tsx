@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hostCall } from '../lib';
+import { useMeeting } from './MeetingContext';
 import { Markdown } from '../markdown';
 import type { useCaptions } from '../captions/useCaptions';
 
@@ -21,6 +22,7 @@ let lastResult: Result | null = null;
 
 export default function NotesPanel({ token, room, captions, onPostToChat, onClose }: Props) {
   const { t, i18n } = useTranslation();
+  const { e2eeKey } = useMeeting();
   const [result, setResult] = useState<Result | null>(lastResult);
   const [busy, setBusy] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -118,7 +120,7 @@ export default function NotesPanel({ token, room, captions, onPostToChat, onClos
                 {note && <p className="muted small" role="status">{note}</p>}
               </>
             )}
-            <p className="muted small notes-privacy">{t('notes.privacy')}</p>
+            <p className={`small notes-privacy ${e2eeKey ? 'warn' : 'muted'}`}>{e2eeKey ? t('notes.privacyE2ee') : t('notes.privacy')}</p>
           </>
         )}
       </div>

@@ -9,7 +9,7 @@ test('settings expire 12h after the host last changed them', () => {
   t = 11 * 3600e3;
   assert.equal(s.settings('r1').locked, true);
   t = 12 * 3600e3 + 1;
-  assert.deepEqual(s.settings('r1'), { locked: false, waitingRoom: false, passcode: null, lobby: [] });
+  assert.deepEqual(s.settings('r1'), { locked: false, waitingRoom: false, passcode: null, e2ee: false, lobby: [] });
   assert.equal(s.checkPasscode('r1', undefined), true);
 });
 

@@ -65,16 +65,19 @@ export class RoomStore {
       locked: !!r?.locked,
       waitingRoom: !!r?.waitingRoom,
       passcode: r?.passcode ?? null,
+      e2ee: !!r?.e2ee,
       lobby: r ? [...r.lobby.values()].filter((e) => e.status === 'waiting').map(({ id, name, since }) => ({ id, name, since })) : [],
     };
   }
 
   /** Host changes. Returns ids auto-admitted when the waiting room is switched off. */
-  update(room, { locked, waitingRoom, passcode }, { keepUntil } = {}) {
+  update(room, { locked, waitingRoom, passcode, e2ee }, { keepUntil } = {}) {
     const r = this.#ensure(room);
     r.touched = this.now();
     if (typeof keepUntil === 'number') r.keepUntil = Math.max(r.keepUntil || 0, keepUntil);
     if (typeof locked === 'boolean') r.locked = locked;
+    // End-to-end encryption can be switched on but never off: the key lives only in people's links.
+    if (e2ee === true) r.e2ee = true;
     if (passcode === null || passcode === '') r.passcode = null;
     else if (typeof passcode === 'string') {
       if (!PASSCODE_RE.test(passcode)) throw new Error('Passcode must be 4–20 letters or numbers.');
@@ -178,8 +181,8 @@ export class RoomStore {
     const out = {};
     for (const [room, r] of this.rooms) {
       if (!this.#get(room)) continue;
-      if (!r.locked && !r.waitingRoom && !r.passcode) continue;
-      out[room] = { locked: r.locked, waitingRoom: r.waitingRoom, passcode: r.passcode, touched: r.touched, keepUntil: r.keepUntil || 0 };
+      if (!r.locked && !r.waitingRoom && !r.passcode && !r.e2ee) continue;
+      out[room] = { locked: r.locked, waitingRoom: r.waitingRoom, passcode: r.passcode, e2ee: !!r.e2ee, touched: r.touched, keepUntil: r.keepUntil || 0 };
     }
     return out;
   }
@@ -191,6 +194,7 @@ export class RoomStore {
         locked: !!v.locked,
         waitingRoom: !!v.waitingRoom,
         passcode: typeof v.passcode === 'string' && PASSCODE_RE.test(v.passcode) ? v.passcode : null,
+        e2ee: v.e2ee === true,
         touched: Number(v.touched) || 0,
         keepUntil: Number(v.keepUntil) || 0,
         lobby: new Map(),

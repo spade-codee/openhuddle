@@ -18,11 +18,12 @@ test('parseDeepLink: join form with server and passcode', () => {
     room: 'abc-defg-hij',
     pwd: 'Sesame42',
     server: 'https://meet.example.com',
+    key: null,
   });
 });
 
 test('parseDeepLink: short form, uppercase room is normalised', () => {
-  assert.deepEqual(parseDeepLink('openhuddle://ABC-DEFG-HIJ'), { room: 'abc-defg-hij', pwd: null, server: null });
+  assert.deepEqual(parseDeepLink('openhuddle://ABC-DEFG-HIJ'), { room: 'abc-defg-hij', pwd: null, server: null, key: null });
 });
 
 test('parseDeepLink: rejects junk', () => {
@@ -32,4 +33,10 @@ test('parseDeepLink: rejects junk', () => {
   assert.equal(parseDeepLink('not a url'), null);
   assert.equal(parseDeepLink('openhuddle://join/abc-defg-hij?pwd=bad pass!').pwd, null, 'bad passcode dropped');
   assert.equal(parseDeepLink('openhuddle://join/abc-defg-hij?server=ftp://x').server, null, 'non-http server dropped');
+});
+
+test('parseDeepLink: carries a valid end-to-end encryption key, drops a bad one', () => {
+  const key = 'k'.repeat(43);
+  assert.equal(parseDeepLink(`openhuddle://join/abc-defg-hij?key=${key}`).key, key);
+  assert.equal(parseDeepLink('openhuddle://join/abc-defg-hij?key=bad<script>').key, null);
 });

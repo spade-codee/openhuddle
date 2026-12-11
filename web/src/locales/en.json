@@ -383,7 +383,8 @@
     "download": "Download .md",
     "postToChat": "Post in chat",
     "posted": "Posted in chat.",
-    "privacy": "The transcript is sent only to the AI model this server is set up with, and nothing is stored."
+    "privacy": "The transcript is sent only to the AI model this server is set up with, and nothing is stored.",
+    "privacyE2ee": "🔒 This meeting is end-to-end encrypted. Writing notes sends the caption text to this server's AI model, outside the encryption. Only do it if everyone is OK with that."
   },
   "spotlight": {
     "set": "Spotlight",
@@ -405,5 +406,19 @@
     "title": "Talk time",
     "hint": "measured on this device since you joined",
     "empty": "Nobody has spoken yet."
+  },
+  "e2ee": {
+    "option": "End-to-end encrypted",
+    "optionHint": "(only people with the full link can see and hear; no recording)",
+    "badge": "Encrypted",
+    "badgeTitle": "End-to-end encrypted: audio, video, chat and captions can only be decrypted by people with the meeting link's key. The server can't see or hear the meeting.",
+    "needKeyTitle": "This meeting is end-to-end encrypted",
+    "needKey": "To join, you need the full invite link, including the part after #. Ask the host to send it again, then paste it here.",
+    "linkOrKey": "Invite link or key",
+    "badKey": "That link doesn't contain a key. Paste the full invite link.",
+    "unsupportedTitle": "Can't join an encrypted meeting in this browser",
+    "unsupported": "This browser doesn't support end-to-end encrypted calls. Try a recent version of Chrome, Edge, Firefox or Safari.",
+    "settingUp": "Setting up encryption…",
+    "decryptError": "🔒 Couldn't decrypt {{name}}'s audio or video. They may have joined with a different link."
   }
 }

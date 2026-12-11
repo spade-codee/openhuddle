@@ -1,12 +1,13 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
+import { e2eeSupported, keyFor, keyFromInput, rememberKey, useEncryptedRoom } from '../e2ee';
 import AskUnmute from './AskUnmute';
-import { useAskUnmute, useSpotlight, useTalkTime } from '../meetingSignals';
+import { useAskUnmute, useDecryptionWarnings, useSpotlight, useTalkTime } from '../meetingSignals';
 import NotesPanel from './NotesPanel';
 import { useFeatures } from '../features';
 import { useCaptions } from '../captions/useCaptions';
 import { CaptionsOverlay } from '../captions/CaptionsOverlay';
 import { Trans, useTranslation } from 'react-i18next';
-import { FormEvent, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   LiveKitRoom,
   RoomAudioRenderer,
@@ -31,7 +32,7 @@ const WhiteboardCanvas = lazy(() => {
   (window as unknown as { EXCALIDRAW_ASSET_PATH: string }).EXCALIDRAW_ASSET_PATH = '/excalidraw-assets/';
   return import('./WhiteboardCanvas');
 });
-import { MeetingContext } from './MeetingContext';
+import { MeetingContext, useMeeting } from './MeetingContext';
 import { useHostSettings } from './useHostSettings';
 import { useRecording } from './useRecording';
 import { Notices, ReactionLayer, useNotices, useReactions } from './Reactions';
@@ -40,7 +41,7 @@ import { LinkIcon, Logo, UsersIcon } from './Icons';
 type Props = { room: string; choices: JoinChoices; onLeave: (message?: string) => void };
 type Side = 'chat' | 'people' | 'breakouts' | 'polls' | 'notes' | null;
 
-type Conn = { token: string; url: string; host: boolean };
+type Conn = { token: string; url: string; host: boolean; e2ee: boolean };
 type Gate =
   | { step: 'fetching' }
   | { step: 'passcode'; error?: string }
@@ -58,6 +59,20 @@ export default function Meeting({ room, choices, onLeave }: Props) {
   const [active, setActive] = useState<{ token: string; breakout: BreakoutInfo | null } | null>(null);
   const [media, setMedia] = useState({ audio: choices.audioEnabled, video: choices.videoEnabled });
   const switching = useRef(false);
+  // End-to-end encryption: the key comes from the link's #fragment (never sent to the server).
+  const [e2eeKey, setE2eeKey] = useState<string | null>(() => keyFor(room));
+  const options = useMemo<RoomOptions>(
+    () => ({
+      adaptiveStream: true, // only download the resolution each tile actually needs
+      dynacast: true, // stop sending layers nobody is watching
+      videoCaptureDefaults: { deviceId: choices.videoDeviceId, resolution: VideoPresets.h720.resolution },
+      audioCaptureDefaults: { deviceId: choices.audioDeviceId, echoCancellation: true, noiseSuppression: true },
+      publishDefaults: { simulcast: true },
+    }),
+    [choices.videoDeviceId, choices.audioDeviceId],
+  );
+  const connectionKey = gate.step === 'ready' ? (active?.token ?? gate.conn.token) : '';
+  const encryptedRoom = useEncryptedRoom(e2eeKey && connectionKey && e2eeSupported() ? e2eeKey : null, options, connectionKey);
   const goTo = useCallback(
     (next: { token: string; breakout: BreakoutInfo | null }, m?: { audio: boolean; video: boolean }) => {
       switching.current = true;
@@ -76,7 +91,7 @@ export default function Meeting({ room, choices, onLeave }: Props) {
         const [result, url] = await Promise.all([fetchToken(room, choices.name, pc), livekitUrl()]);
         if (pc) prefs.set(`pwd:${room}`, pc);
         if (result.kind === 'waiting') setGate({ step: 'waiting', requestId: result.requestId });
-        else setGate({ step: 'ready', conn: { token: result.token, host: result.host, url } });
+        else setGate({ step: 'ready', conn: { token: result.token, host: result.host, url, e2ee: result.e2ee } });
       } catch (e) {
         if (e instanceof ApiError && e.body.needsPasscode) {
           // A remembered/linked passcode that's now wrong shouldn't be retried silently.
@@ -105,7 +120,7 @@ export default function Meeting({ room, choices, onLeave }: Props) {
         const r = await pollLobby(requestId);
         if (stopped) return;
         if (r.status === 'admitted') {
-          setGate({ step: 'ready', conn: { token: r.token, host: r.host, url: await livekitUrl() } });
+          setGate({ step: 'ready', conn: { token: r.token, host: r.host, url: await livekitUrl(), e2ee: !!r.e2ee } });
           return;
         }
         if (r.status === 'denied') {
@@ -174,14 +189,31 @@ export default function Meeting({ room, choices, onLeave }: Props) {
   if (gate.step !== 'ready') return <div className="center-screen muted">{t('meeting.joining', { room })}</div>;
   const conn = gate.conn;
   const act = active ?? { token: conn.token, breakout: null };
+  if (conn.e2ee && !e2eeKey) {
+    return (
+      <KeyPrompt
+        room={room}
+        onKey={(k) => {
+          rememberKey(room, k);
+          setE2eeKey(k);
+        }}
+        onCancel={() => onLeave()}
+      />
+    );
+  }
+  if (e2eeKey && !e2eeSupported()) {
+    return (
+      <div className="center-screen narrow">
+        <h2>{t('e2ee.unsupportedTitle')}</h2>
+        <p className="muted">{t('e2ee.unsupported')}</p>
+        <button className="btn ghost" onClick={() => onLeave()}>
+          {t('common.back')}
+        </button>
+      </div>
+    );
+  }
+  if (e2eeKey && !encryptedRoom) return <div className="center-screen muted">{t('e2ee.settingUp')}</div>;
 
-  const options: RoomOptions = {
-    adaptiveStream: true, // only download the resolution each tile actually needs
-    dynacast: true, // stop sending layers nobody is watching
-    videoCaptureDefaults: { deviceId: choices.videoDeviceId, resolution: VideoPresets.h720.resolution },
-    audioCaptureDefaults: { deviceId: choices.audioDeviceId, echoCancellation: true, noiseSuppression: true },
-    publishDefaults: { simulcast: true },
-  };
 
   return (
     <LiveKitRoom
@@ -192,7 +224,8 @@ export default function Meeting({ room, choices, onLeave }: Props) {
       connect
       audio={media.audio}
       video={media.video}
-      options={options}
+      options={encryptedRoom ? undefined : options}
+      room={encryptedRoom ?? undefined}
       onConnected={() => {
         everConnected.current = true;
         switching.current = false;
@@ -211,7 +244,7 @@ export default function Meeting({ room, choices, onLeave }: Props) {
       onError={(e) => console.error('[openhuddle]', e)}
       onMediaDeviceFailure={() => console.warn('[openhuddle] camera or microphone unavailable')}
     >
-      <MeetingContext.Provider value={{ room, token: act.token, isHost: conn.host }}>
+      <MeetingContext.Provider value={{ room, token: act.token, isHost: conn.host, e2eeKey: encryptedRoom ? e2eeKey : null }}>
         <MeetingBody room={room} token={act.token} mainToken={conn.token} isHost={conn.host} breakout={act.breakout} goTo={goTo} />
       </MeetingContext.Provider>
       <RoomAudioRenderer />
@@ -261,6 +294,7 @@ function MeetingBody(props: {
   const features = useFeatures();
   const spotlight = useSpotlight(push);
   const askUnmute = useAskUnmute();
+  useDecryptionWarnings(push);
   const talkTime = useTalkTime();
   const myName = localParticipant.name || localParticipant.identity;
   const canDraw = !board.state.hostsOnly || isHost;
@@ -366,14 +400,15 @@ function MeetingHeader(props: {
   const { room, isHost, isOwner, passcode, waiting, recording, layout, onLayout, peopleOpen, onPeople } = props;
   const participants = useParticipants();
   const [copied, setCopied] = useState(false);
+  const { e2eeKey } = useMeeting();
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(meetingLink(room, passcode ?? (prefs.get(`pwd:${room}`) || null)));
+      await navigator.clipboard.writeText(meetingLink(room, passcode ?? (prefs.get(`pwd:${room}`) || null), e2eeKey));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      prompt(t('meeting.copyPrompt'), meetingLink(room, passcode ?? (prefs.get(`pwd:${room}`) || null)));
+      prompt(t('meeting.copyPrompt'), meetingLink(room, passcode ?? (prefs.get(`pwd:${room}`) || null), e2eeKey));
     }
   }
 
@@ -382,6 +417,11 @@ function MeetingHeader(props: {
       <div className="brand small">
         <Logo size={22} /> <code>{room}</code>
         {isHost && <span className="tag">{isOwner ? t('meeting.youreHost') : t('meeting.youreCohost')}</span>}
+        {e2eeKey && (
+          <span className="tag e2ee" title={t('e2ee.badgeTitle')}>
+            🔒 {t('e2ee.badge')}
+          </span>
+        )}
         {recording && (
           <span className="rec" role="status" title={t('meeting.recordingTitle')}>
             REC
@@ -442,6 +482,37 @@ function PasscodeForm(props: { room: string; error?: string; onSubmit: (pc: stri
       {props.error && <p className="error">{props.error}</p>}
       <div className="row">
         <button className="btn primary" type="submit" disabled={!pc.trim()}>
+          {t('common.join')}
+        </button>
+        <button className="btn ghost" type="button" onClick={props.onCancel}>
+          {t('common.back')}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function KeyPrompt(props: { room: string; onKey: (key: string) => void; onCancel: () => void }) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState('');
+  const [error, setError] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const k = keyFromInput(value);
+    if (!k) return setError(t('e2ee.badKey'));
+    props.onKey(k);
+  };
+  return (
+    <form className="center-screen narrow" onSubmit={submit}>
+      <h2>🔒 {t('e2ee.needKeyTitle')}</h2>
+      <p className="muted">{t('e2ee.needKey')}</p>
+      <label className="field wide">
+        <span>{t('e2ee.linkOrKey')}</span>
+        <input autoFocus value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" spellCheck={false} />
+      </label>
+      {error && <p className="error">{error}</p>}
+      <div className="row">
+        <button className="btn primary" type="submit" disabled={!value.trim()}>
           {t('common.join')}
         </button>
         <button className="btn ghost" type="button" onClick={props.onCancel}>

@@ -337,7 +337,7 @@ test('schedule: only the creator can pre-set a passcode and waiting room', async
   r = await post('/api/schedule', { room, hostKey: hostKeyFor(SECRET, room), startsAt, passcode: 'bad pass' });
   assert.equal(r.status, 400, 'invalid passcode');
   r = await post('/api/schedule', { room, hostKey: hostKeyFor(SECRET, room), startsAt, passcode: 'Meet2026', waitingRoom: true });
-  assert.deepEqual(await r.json(), { room, waitingRoom: true, passcode: 'Meet2026' });
+  assert.deepEqual(await r.json(), { room, waitingRoom: true, passcode: 'Meet2026', e2ee: false });
 
   // guests arriving early already face the passcode + waiting room
   assert.equal((await join(room, 'Early bird')).status, 401);

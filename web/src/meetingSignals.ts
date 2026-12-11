@@ -109,3 +109,21 @@ export const formatDuration = (ms: number) => {
   const sec = String(s % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 };
+
+/** Encrypted meetings: tell people when someone's media can't be decrypted (wrong or missing key). */
+export function useDecryptionWarnings(notify: (text: string, ms?: number) => void) {
+  const room = useRoomContext();
+  useEffect(() => {
+    let last = 0;
+    const onError = (_e: Error, participant?: Participant) => {
+      if (!room.isE2EEEnabled || Date.now() - last < 15_000) return;
+      last = Date.now();
+      const name = participant ? participant.name || participant.identity : i18n.t('common.someone');
+      notify(i18n.t('e2ee.decryptError', { name }), 8000);
+    };
+    room.on(RoomEvent.EncryptionError, onError);
+    return () => {
+      room.off(RoomEvent.EncryptionError, onError);
+    };
+  }, [room, notify]);
+}

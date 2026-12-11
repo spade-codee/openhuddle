@@ -171,14 +171,17 @@ export function createApp({
 
   app.get('/api/config', (_req, res) => res.json({ livekitUrl: publicUrl || null }));
 
-  app.get('/api/new-room', (_req, res) => {
+  app.get('/api/new-room', (req, res) => {
     const room = newRoomCode();
-    res.json({ room, hostKey: hostKeyFor(apiSecret, room) });
+    // ?e2ee=1 marks it end-to-end encrypted, so people without the key are asked for it.
+    const e2ee = req.query.e2ee === '1';
+    if (e2ee) store.update(room, { e2ee: true }, { keepUntil: Date.now() + 24 * 3600e3 });
+    res.json({ room, hostKey: hostKeyFor(apiSecret, room), e2ee });
   });
 
   const MAX_AHEAD_MS = 90 * 24 * 3600e3;
   app.post('/api/schedule', (req, res) => {
-    const { room, hostKey, startsAt, passcode, waitingRoom } = req.body || {};
+    const { room, hostKey, startsAt, passcode, waitingRoom, e2ee } = req.body || {};
     if (typeof room !== 'string' || !ROOM_RE.test(room)) return res.status(400).json({ error: 'Invalid meeting code.' });
     if (typeof hostKey !== 'string' || !safeEqual(hostKey, hostKeyFor(apiSecret, room))) {
       return res.status(403).json({ error: 'Only the person who created this meeting can schedule it.' });
@@ -190,11 +193,11 @@ export function createApp({
     try {
       store.update(
         room,
-        { waitingRoom: waitingRoom === true, passcode: typeof passcode === 'string' && passcode ? passcode : null },
+        { waitingRoom: waitingRoom === true, passcode: typeof passcode === 'string' && passcode ? passcode : null, e2ee: e2ee === true },
         { keepUntil: at + 24 * 3600e3 },
       );
       const st = store.settings(room);
-      res.json({ room, waitingRoom: st.waitingRoom, passcode: st.passcode });
+      res.json({ room, waitingRoom: st.waitingRoom, passcode: st.passcode, e2ee: st.e2ee });
     } catch (err) {
       res.status(400).json({ error: err.message });
     }
@@ -224,7 +227,7 @@ export function createApp({
           return res.status(202).json({ waiting: true, requestId: store.enqueue(room, name), room });
         }
       }
-      res.json(await issueToken(room, name, isHost));
+      res.json({ ...(await issueToken(room, name, isHost)), e2ee: store.settings(room).e2ee });
     } catch (err) {
       if (err?.message === 'The waiting room is full.') return res.status(503).json({ error: err.message });
       console.error('token error', err);
@@ -238,7 +241,7 @@ export function createApp({
     if (!r) return res.status(404).json({ error: 'Your request expired. Please ask to join again.' });
     if (r.status !== 'admitted') return res.json({ status: r.status });
     try {
-      res.json({ status: 'admitted', ...(await issueToken(r.room, r.name, false)) });
+      res.json({ status: 'admitted', ...(await issueToken(r.room, r.name, false)), e2ee: store.settings(r.room).e2ee });
     } catch (err) {
       console.error('token error', err);
       res.status(500).json({ error: 'Could not create a meeting token.' });
@@ -666,6 +669,10 @@ export function createApp({
     if (!egress) return res.status(503).json({ error: 'Recording isn\'t set up on this server. See the README.' });
     const room = req.hostCtx.room;
     const on = req.body?.on === true;
+    // The recorder joins as a server-side participant: it can't decrypt an encrypted meeting.
+    if (on && store.settings(room.split('--')[0]).e2ee) {
+      return res.status(409).json({ error: "Recording isn't possible in an end-to-end encrypted meeting." });
+    }
     try {
       const active = await activeEgress(room);
       if (on) {

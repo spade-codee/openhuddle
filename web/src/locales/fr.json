@@ -394,7 +394,8 @@
     "download": "Télécharger .md",
     "postToChat": "Publier dans la discussion",
     "posted": "Publié dans la discussion.",
-    "privacy": "La transcription est envoyée uniquement au modèle d'IA configuré sur ce serveur, et rien n'est conservé."
+    "privacy": "La transcription est envoyée uniquement au modèle d'IA configuré sur ce serveur, et rien n'est conservé.",
+    "privacyE2ee": "🔒 Cette réunion est chiffrée de bout en bout. Rédiger des notes envoie le texte des sous-titres au modèle d'IA de ce serveur, hors du chiffrement. Ne le faites que si tout le monde est d'accord."
   },
   "spotlight": {
     "set": "Mettre en avant",
@@ -416,5 +417,19 @@
     "title": "Temps de parole",
     "hint": "mesuré sur cet appareil depuis votre arrivée",
     "empty": "Personne n'a encore parlé."
+  },
+  "e2ee": {
+    "option": "Chiffré de bout en bout",
+    "optionHint": "(seules les personnes ayant le lien complet voient et entendent ; pas d'enregistrement)",
+    "badge": "Chiffré",
+    "badgeTitle": "Chiffré de bout en bout : l'audio, la vidéo, la discussion et les sous-titres ne peuvent être déchiffrés que par les personnes disposant de la clé du lien. Le serveur ne peut ni voir ni entendre la réunion.",
+    "needKeyTitle": "Cette réunion est chiffrée de bout en bout",
+    "needKey": "Pour rejoindre, il vous faut le lien d'invitation complet, y compris la partie après #. Demandez à l'hôte de le renvoyer, puis collez-le ici.",
+    "linkOrKey": "Lien d'invitation ou clé",
+    "badKey": "Ce lien ne contient pas de clé. Collez le lien d'invitation complet.",
+    "unsupportedTitle": "Impossible de rejoindre une réunion chiffrée avec ce navigateur",
+    "unsupported": "Ce navigateur ne prend pas en charge les appels chiffrés de bout en bout. Essayez une version récente de Chrome, Edge, Firefox ou Safari.",
+    "settingUp": "Mise en place du chiffrement…",
+    "decryptError": "🔒 Impossible de déchiffrer l'audio ou la vidéo de {{name}}. Cette personne a peut-être utilisé un autre lien."
   }
 }

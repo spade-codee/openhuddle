@@ -51,6 +51,7 @@
 - **Background blur and virtual backgrounds**, processed on your device
 - **Background noise removal** on your device: *Standard* (RNNoise, self-hosted) or *Enhanced* ([DeepFilterNet3](https://github.com/Rikorose/DeepFilterNet) via [longpipe](https://github.com/sb2702/longpipe)) for keyboards, fans and chatter
 - **Live captions and transcripts**: each person's speech is turned into text by [Whisper](https://github.com/openai/whisper) on their own device ([transformers.js](https://github.com/huggingface/transformers.js), WebGPU or WebAssembly), so no audio goes to a cloud service. Download the transcript as a text file
+- **End-to-end encryption, one tick away**: audio, video, chat and captions are encrypted on each device with a key that lives only in the invite link's `#fragment`, which browsers never send to a server. Your own server can't see or hear the meeting
 - **AI meeting notes with your own model**: summary, decisions, action items and open questions from the captions, written by *your* Ollama or any OpenAI-compatible model. Copy, download as Markdown, or post in chat. Nothing is stored
 - **Speaks your language**: English, Français, Español, Português and Deutsch, picked from your browser and switchable anytime ([help translate](CONTRIBUTING.md#translating))
 - Keyboard shortcuts: ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
@@ -140,6 +141,19 @@ npm run dev:web                       # 3 · web UI on :5173 with hot reload
 Open **http://localhost:5173**, click **New meeting**, and open the same link in a second browser to see yourself twice.
 
 > Browsers only allow cameras on `localhost` or `https://`. To test from a phone or another computer, use the production setup below or a tunnel.
+
+## 🔒 End-to-end encryption
+
+Tick **End-to-end encrypted** when starting or scheduling a meeting. OpenHuddle then:
+
+- generates a random 256-bit key in your browser and puts it in the invite link's `#fragment` (`…/abc-defg-hij#key=…`). Browsers never send the fragment to any server.
+- encrypts audio, video and data messages (chat, captions, reactions) on each device with [LiveKit E2EE](https://docs.livekit.io/home/client/tracks/encryption/) before they leave it. The media server only relays ciphertext.
+- tells people who open the link without the key that they need the full link, and warns everyone if someone's media can't be decrypted.
+
+What changes in an encrypted meeting:
+- **Recording is off.** The recorder would be a server-side participant without the key.
+- **AI notes** still work, but they send caption *text* to your server's model, outside the encryption. The notes panel says so.
+- **Share the link carefully.** Anyone with the full link can join, so treat it like a password. The waiting room and passcode still apply on top.
 
 ## 🌍 Deploy to production
 
