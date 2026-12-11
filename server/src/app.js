@@ -16,6 +16,8 @@
 //   POST /api/me/hand           -> { raised }              raise / lower your hand
 //   GET  /api/me/breakout       -> your breakout assignment { id, name, open, closeAt }
 //   POST /api/me/breakout-token -> { id }                  token for your breakout room (hosts: any room)
+//   GET  /api/me/polls          -> polls in this meeting with counts and your vote
+//   POST /api/me/vote           -> { pollId, option }      vote (you can change it until the poll closes)
 //
 // Host API (Authorization: Bearer <the host's LiveKit token>)
 //   GET  /api/host/status       -> { locked, waitingRoom, passcode, lobby: [{ id, name, since }] }
@@ -28,6 +30,9 @@
 //   GET  /api/host/breakouts    -> setup, assignments and live head-counts
 //   POST /api/host/breakouts    -> { rooms: [{ name }], assign: { identity: 'b1' } }
 //   POST /api/host/breakouts/open | /close { seconds } | /broadcast { text }
+//   GET  /api/host/polls        -> polls incl. who voted for what (named polls only)
+//   POST /api/host/polls        -> { question, options: [..2-6], anonymous }
+//   POST /api/host/polls/:id/close
 //
 // Breakout rooms are ordinary LiveKit rooms named <meeting>--b1, --b2, … Their tokens are only
 // issued while rooms are open, and only for your assigned room (hosts may visit any).
@@ -51,6 +56,7 @@ import { existsSync, promises as fsp } from 'node:fs';
 import path from 'node:path';
 import { AccessToken, DataPacket_Kind, EncodedFileOutput, TokenVerifier, TrackSource } from 'livekit-server-sdk';
 import { RoomStore } from './rooms.js';
+import { PollStore, hostView, summary } from './polls.js';
 
 export const ROOM_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz'; // no i/l/o, easy to read aloud
@@ -102,6 +108,7 @@ export function createApp({
   roomService,
   webDist,
   store = new RoomStore(),
+  polls = new PollStore(),
   egress,
   recordingsDir,
   egressOutDir = '/out',
@@ -311,6 +318,29 @@ export function createApp({
     }
   });
 
+  // ---- polls (everyone) ----
+  const pollEncoder = new TextEncoder();
+  // Pushes counts (never voter names) to everyone in the meeting so results update live.
+  const announcePoll = (room, p) =>
+    roomService
+      ?.sendData(room, pollEncoder.encode(JSON.stringify({ type: 'poll', poll: summary(p) })), DataPacket_Kind.RELIABLE, { topic: 'poll' })
+      .catch(() => {});
+
+  me.get('/polls', (req, res) => {
+    res.json({ polls: polls.list(req.hostCtx.room).map((p) => summary(p, req.hostCtx.identity)) });
+  });
+
+  me.post('/vote', async (req, res) => {
+    const { room, identity, name } = req.hostCtx;
+    try {
+      const p = polls.vote(room, String(req.body?.pollId || ''), identity, name, req.body?.option);
+      announcePoll(room, p);
+      res.json(summary(p, identity));
+    } catch (err) {
+      res.status(err.status || 400).json({ error: err.message });
+    }
+  });
+
   // ---- host API ----
   const host = express.Router();
   host.use(authenticate(true));
@@ -471,6 +501,29 @@ export function createApp({
     if (!b?.open) return res.status(409).json({ error: 'Breakout rooms are not open.' });
     await tellRooms(b.rooms.map((r) => breakoutRoomName(req.hostCtx.room, r.id)), { type: 'broadcast', text, from: req.hostCtx.name });
     res.json({ sent: b.rooms.length });
+  });
+
+  // ---- polls (host) ----
+  host.get('/polls', (req, res) => res.json({ polls: polls.list(req.hostCtx.room).map(hostView) }));
+
+  host.post('/polls', async (req, res) => {
+    try {
+      const p = polls.create(req.hostCtx.room, req.body || {});
+      announcePoll(req.hostCtx.room, p);
+      res.json(hostView(p));
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  host.post('/polls/:id/close', async (req, res) => {
+    try {
+      const p = polls.close(req.hostCtx.room, String(req.params.id));
+      announcePoll(req.hostCtx.room, p);
+      res.json(hostView(p));
+    } catch (err) {
+      res.status(err.status || 400).json({ error: err.message });
+    }
   });
 
   // ---- recording ----
