@@ -420,5 +420,28 @@
     "unsupported": "This browser doesn't support end-to-end encrypted calls. Try a recent version of Chrome, Edge, Firefox or Safari.",
     "settingUp": "Setting up encryption…",
     "decryptError": "🔒 Couldn't decrypt {{name}}'s audio or video. They may have joined with a different link."
+  },
+  "palette": {
+    "title": "Search actions",
+    "placeholder": "Type an action… (mute, share, captions, notes)",
+    "none": "No matching actions",
+    "foot": "↑↓ to choose · Enter to run · Esc to close",
+    "shortcuts": "Keyboard shortcuts",
+    "openChat": "Open chat",
+    "galleryView": "Gallery view",
+    "speakerView": "Speaker view",
+    "groups": {
+      "av": "Audio & video",
+      "meeting": "Meeting",
+      "react": "Reactions",
+      "host": "Host",
+      "view": "View"
+    }
+  },
+  "pip": {
+    "open": "Pop out mini window (picture-in-picture)",
+    "close": "Close mini window",
+    "back": "Back to call",
+    "backTitle": "Double-click to go back to the call"
   }
 }

@@ -431,5 +431,28 @@
     "unsupported": "Ce navigateur ne prend pas en charge les appels chiffrés de bout en bout. Essayez une version récente de Chrome, Edge, Firefox ou Safari.",
     "settingUp": "Mise en place du chiffrement…",
     "decryptError": "🔒 Impossible de déchiffrer l'audio ou la vidéo de {{name}}. Cette personne a peut-être utilisé un autre lien."
+  },
+  "palette": {
+    "title": "Rechercher une action",
+    "placeholder": "Tapez une action… (micro, partage, sous-titres, notes)",
+    "none": "Aucune action trouvée",
+    "foot": "↑↓ pour choisir · Entrée pour lancer · Échap pour fermer",
+    "shortcuts": "Raccourcis clavier",
+    "openChat": "Ouvrir la discussion",
+    "galleryView": "Vue galerie",
+    "speakerView": "Vue intervenant",
+    "groups": {
+      "av": "Audio et vidéo",
+      "meeting": "Réunion",
+      "react": "Réactions",
+      "host": "Hôte",
+      "view": "Affichage"
+    }
+  },
+  "pip": {
+    "open": "Ouvrir la mini-fenêtre (image dans l'image)",
+    "close": "Fermer la mini-fenêtre",
+    "back": "Retour à l'appel",
+    "backTitle": "Double-cliquez pour revenir à l'appel"
   }
 }

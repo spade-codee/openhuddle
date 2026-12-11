@@ -431,5 +431,28 @@
     "unsupported": "Este navegador não oferece suporte a chamadas com criptografia de ponta a ponta. Tente uma versão recente do Chrome, Edge, Firefox ou Safari.",
     "settingUp": "Configurando a criptografia…",
     "decryptError": "🔒 Não foi possível descriptografar o áudio ou o vídeo de {{name}}. A pessoa pode ter entrado com outro link."
+  },
+  "palette": {
+    "title": "Buscar ações",
+    "placeholder": "Digite uma ação… (silenciar, compartilhar, legendas, notas)",
+    "none": "Nenhuma ação encontrada",
+    "foot": "↑↓ para escolher · Enter para executar · Esc para fechar",
+    "shortcuts": "Atalhos de teclado",
+    "openChat": "Abrir chat",
+    "galleryView": "Visualização em galeria",
+    "speakerView": "Visualização do orador",
+    "groups": {
+      "av": "Áudio e vídeo",
+      "meeting": "Reunião",
+      "react": "Reações",
+      "host": "Anfitrião",
+      "view": "Visualização"
+    }
+  },
+  "pip": {
+    "open": "Abrir minijanela (picture-in-picture)",
+    "close": "Fechar minijanela",
+    "back": "Voltar à chamada",
+    "backTitle": "Clique duas vezes para voltar à chamada"
   }
 }
