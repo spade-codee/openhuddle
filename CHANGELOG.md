@@ -4,6 +4,10 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-11
+
+First release.
+
 ### Added
 - One-click meetings, pre-join check, gallery grid, mute and camera controls (`main`)
 - CI: build, unit tests and API smoke test on every PR (#1)
@@ -29,3 +33,6 @@ All notable changes to this project are documented here. This project follows [S
 - End meeting for all (host), rename yourself, weak-connection indicator on tiles
 - Server hardening: per-IP rate limits on public endpoints, security headers, trusted-proxy setting
 - Playwright end-to-end tests, release pipeline (desktop installers + GHCR image), desktop auto-update (#14)
+
+[Unreleased]: https://github.com/spade-codee/openhuddle/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/spade-codee/openhuddle/releases/tag/v0.1.0
