@@ -1,4 +1,6 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
+import { useCaptions } from '../captions/useCaptions';
+import { CaptionsOverlay } from '../captions/CaptionsOverlay';
 import { FormEvent, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   LiveKitRoom,
@@ -245,6 +247,7 @@ function MeetingBody(props: {
   const flow = useBreakoutFlow({ mainToken, breakout, goTo: move, notify: push });
   const polls = usePolls(token, push);
   const board = useWhiteboard(token, push);
+  const captions = useCaptions(room, push);
   const myName = localParticipant.name || localParticipant.identity;
   const canDraw = !board.state.hostsOnly || isHost;
   const canCloseBoard = isHost || board.state.openedBy === myName;
@@ -302,6 +305,7 @@ function MeetingBody(props: {
           />
           <ReactionLayer bubbles={bubbles} />
           <Notices notices={notices} />
+          {captions.on || captions.transcribing ? <CaptionsOverlay lines={captions.lines} status={captions.status} transcribing={captions.transcribing && captions.on} /> : null}
         </div>
         {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} />}
         {side === 'polls' && <PollsPanel token={token} isHost={isHost} state={polls} onClose={() => setSide(null)} />}
@@ -322,6 +326,7 @@ function MeetingBody(props: {
           disabled: board.state.active ? !canCloseBoard : board.state.hostsOnly && !isHost,
           toggle: () => board.setOpen(!board.state.active),
         }}
+        captions={captions}
       />
     </>
   );

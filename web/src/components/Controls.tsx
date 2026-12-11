@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, useRoomContext, useTrackToggle } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { BreakoutIcon, PenIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
+import { BreakoutIcon, CaptionsIcon, PenIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
 import type { RecordingControls } from './useRecording';
 import { apiCall } from '../lib';
 import { useMeeting } from './MeetingContext';
 import { REACTIONS } from './Reactions';
 import { BACKGROUNDS, blurSupported, thumbUrl, useBackgroundBlur } from './useBackgroundBlur';
 import { useNoiseSuppression } from './useNoiseSuppression';
+import type { useCaptions } from '../captions/useCaptions';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? '⌘' : 'Ctrl';
@@ -26,9 +27,10 @@ type Props = {
   breakouts: { open: boolean; toggle: () => void } | null;
   polls: { open: boolean; unseen: number; toggle: () => void };
   whiteboard: { active: boolean; disabled: boolean; toggle: () => void };
+  captions: ReturnType<typeof useCaptions>;
 };
 
-export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts, polls, whiteboard }: Props) {
+export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts, polls, whiteboard, captions }: Props) {
   const room = useRoomContext();
   const { token } = useMeeting();
   const { localParticipant } = useLocalParticipant();
@@ -97,7 +99,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
   return (
     <footer className="controls">
       {(error || recording.error) && <div className="toast">{error || recording.error}</div>}
-      {settings && <DeviceSettings onClose={() => setSettings(false)} blur={blur} noise={noise} />}
+      {settings && <DeviceSettings onClose={() => setSettings(false)} blur={blur} noise={noise} captions={captions} />}
       <button
         className={`round ${mic.enabled ? '' : 'off'}`}
         onClick={() => toggle(mic, 'microphone')}
@@ -164,6 +166,18 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         <ChatIcon />
         {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
       </button>
+      {captions.supported && (
+        <button
+          className={`round ${captions.on ? 'active' : ''}`}
+          onClick={captions.toggle}
+          title={captions.on ? 'Turn off captions' : 'Turn on live captions'}
+          aria-pressed={captions.on}
+          aria-label={captions.on ? 'Turn off captions' : 'Turn on live captions'}
+        >
+          <CaptionsIcon />
+          {!captions.on && captions.othersOn && captions.transcribing && <span className="dot" title="Your speech is being captioned for others" />}
+        </button>
+      )}
       <button
         className={`round ${whiteboard.active ? 'active' : ''}`}
         onClick={whiteboard.toggle}
@@ -221,10 +235,12 @@ function DeviceSettings({
   onClose,
   blur,
   noise,
+  captions,
 }: {
   onClose: () => void;
   blur: ReturnType<typeof useBackgroundBlur>;
   noise: ReturnType<typeof useNoiseSuppression>;
+  captions: ReturnType<typeof useCaptions>;
 }) {
   const mics = useMediaDeviceSelect({ kind: 'audioinput' });
   const cams = useMediaDeviceSelect({ kind: 'videoinput' });
@@ -295,6 +311,23 @@ function DeviceSettings({
         </div>
       )}
       {blur.error && <p className="error">{blur.error}</p>}
+      {captions.supported && (
+        <div className="settings-section">
+          <label className="switch row-switch">
+            <span className="switch-text">
+              Caption my voice for others
+              <small className="muted">When someone turns on captions · speech-to-text runs on your device</small>
+            </span>
+            <input type="checkbox" checked={captions.share} onChange={(e) => captions.setShare(e.target.checked)} />
+            <span className="track" aria-hidden />
+          </label>
+          {captions.transcriptSize > 0 && (
+            <button className="btn ghost small" onClick={captions.download}>
+              Download transcript ({captions.transcriptSize} {captions.transcriptSize === 1 ? 'line' : 'lines'})
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -50,6 +50,7 @@
 - **Emoji reactions** 👍 👏 😂 😮 ❤️ 🎉 that float over the call
 - **Background blur and virtual backgrounds**, processed on your device
 - **Background noise removal** (RNNoise, on your device): keyboards, fans and chatter filtered out
+- **Live captions and transcripts**: each person's speech is turned into text by [Whisper](https://github.com/openai/whisper) on their own device ([transformers.js](https://github.com/huggingface/transformers.js), WebGPU or WebAssembly), so no audio goes to a cloud service. Download the transcript as a text file
 - Keyboard shortcuts: ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
 
 </td>
@@ -164,6 +165,8 @@ Recordings land in `deploy/recordings/`. Hosts download them from **People → R
 | `RECORDINGS_DIR` | *(recording off)* | Folder Egress writes MP4s to, as seen by the app server |
 | `EGRESS_OUT_DIR` | `/out` | The same folder as seen by the Egress container |
 | `PORT` | `3000` | App server port |
+| `VITE_CAPTIONS_MODEL` | `onnx-community/whisper-tiny.en` | Build-time. The Whisper model used for live captions, e.g. `onnx-community/whisper-base` for other languages |
+| `VITE_CAPTIONS_MODEL_HOST` | *(Hugging Face)* | Build-time. Serve the caption model files from your own server instead of huggingface.co (same folder layout) |
 | `APP_DOMAIN` / `LIVEKIT_DOMAIN` | | Used by Caddy in `deploy/` |
 
 </details>
@@ -254,7 +257,7 @@ CI runs the build, all unit tests, an API smoke test and the Playwright suite on
 - [x] Desktop app with deep links and screen picker
 - [x] Breakout rooms
 - [x] Shared whiteboard, polls, noise removal
-- [ ] Live captions & transcripts
+- [x] Live captions & transcripts
 - [ ] Accounts and email invites
 - [ ] Mobile apps (iOS / Android)
 
