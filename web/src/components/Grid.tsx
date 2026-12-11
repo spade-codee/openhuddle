@@ -2,6 +2,7 @@
 // - Gallery: picks the column count that makes 16:9 tiles as large as possible.
 // - Spotlight: a pinned tile, a screen share, or (in speaker view) the active speaker fills the stage;
 //   everyone else moves to a side strip. Double-click or use the pin button on any tile.
+import { useTranslation } from 'react-i18next';
 import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   TrackReferenceOrPlaceholder,
@@ -76,6 +77,7 @@ function useStickySpeaker() {
 
 /** `stage`: something that takes the main view instead of a video (the shared whiteboard). */
 export default function Grid({ layout = 'gallery', stage }: { layout?: Layout; stage?: ReactNode }) {
+  const { t } = useTranslation();
   const tracks = useTracks(
     [
       { source: Track.Source.Camera, withPlaceholder: true },
@@ -153,19 +155,19 @@ export default function Grid({ layout = 'gallery', stage }: { layout?: Layout; s
         ))}
       </div>
       {pages > 1 && (
-        <nav className="pager" aria-label="Gallery pages">
-          <button className="linkish" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Previous page">
+        <nav className="pager" aria-label={t('grid.pages')}>
+          <button className="linkish" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label={t('grid.prev')}>
             ‹ Prev
           </button>
           <span className="muted">
             {current + 1} / {pages}
           </span>
-          <button className="linkish" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label="Next page">
+          <button className="linkish" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label={t('grid.next')}>
             Next ›
           </button>
         </nav>
       )}
-      {cameras.length === 1 && <p className="alone">You're the only one here. Copy the invite link to bring people in.</p>}
+      {cameras.length === 1 && <p className="alone">{t('grid.alone')}</p>}
     </main>
   );
 }
@@ -173,6 +175,7 @@ export default function Grid({ layout = 'gallery', stage }: { layout?: Layout; s
 type TileProps = { trackRef: TrackReferenceOrPlaceholder; width: number; fit?: boolean; pinned?: boolean; onPin?: () => void };
 
 function Tile({ trackRef, width, fit, pinned, onPin }: TileProps) {
+  const { t } = useTranslation();
 
   const p = trackRef.participant;
   const isScreen = trackRef.source === Track.Source.ScreenShare;
@@ -199,20 +202,20 @@ function Tile({ trackRef, width, fit, pinned, onPin }: TileProps) {
           {initials(name)}
         </div>
       )}
-      {isScreen && p.isLocal && <div className="self-share-note">You're sharing your screen</div>}
+      {isScreen && p.isLocal && <div className="self-share-note">{t('grid.selfShare')}</div>}
       {onPin && (
         <button
           className={`pin-btn ${pinned ? 'on' : ''}`}
           onClick={onPin}
-          title={pinned ? 'Unpin' : 'Pin to the main view'}
-          aria-label={pinned ? `Unpin ${name}` : `Pin ${name}`}
+          title={pinned ? t('grid.unpin') : t('grid.pinTitle')}
+          aria-label={pinned ? t('grid.unpinName', { name }) : t('grid.pinName', { name })}
           aria-pressed={!!pinned}
         >
           📌
         </button>
       )}
       {handUp && (
-        <div className="hand-badge" aria-label="Hand raised">
+        <div className="hand-badge" aria-label={t('grid.handRaised')}>
           ✋
         </div>
       )}
@@ -223,16 +226,16 @@ function Tile({ trackRef, width, fit, pinned, onPin }: TileProps) {
           </span>
         ) : (
           micMuted && (
-            <span className="muted-mic" aria-label="Microphone off">
+            <span className="muted-mic" aria-label={t('people.micOff')}>
               <MicOffIcon size={14} />
             </span>
           )
         )}
         <span>
-          {isScreen ? `${p.isLocal ? 'Your' : `${name}'s`} screen` : `${name}${p.isLocal ? ' (You)' : ''}`}
+          {isScreen ? (p.isLocal ? t('grid.yourScreen') : t('grid.theirScreen', { name })) : p.isLocal ? t('grid.nameYou', { name }) : name}
         </span>
-        {!isScreen && isHostMetadata(p.metadata) && <span className="tag">Host</span>}
-        {!isScreen && !isHostMetadata(p.metadata) && attributes?.cohost && <span className="tag">Co-host</span>}
+        {!isScreen && isHostMetadata(p.metadata) && <span className="tag">{t('people.host')}</span>}
+        {!isScreen && !isHostMetadata(p.metadata) && attributes?.cohost && <span className="tag">{t('people.cohost')}</span>}
       </div>
     </div>
   );

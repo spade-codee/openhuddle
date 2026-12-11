@@ -374,7 +374,7 @@ function MeetingHeader(props: {
         )}
       </div>
       <div className="header-right">
-        <div className="seg" role="group" aria-label="Layout">
+        <div className="seg" role="group" aria-label={t('meeting.layout')}>
           <button className={layout === 'gallery' ? 'on' : ''} onClick={() => onLayout('gallery')} aria-pressed={layout === 'gallery'}>
             {t('meeting.gallery')}
           </button>

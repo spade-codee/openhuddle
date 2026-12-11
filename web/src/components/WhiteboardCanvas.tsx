@@ -1,12 +1,16 @@
 // The shared Excalidraw canvas. Loaded lazily (it's big), only when a whiteboard is open.
 // Sync: send changed elements to the server (throttled); apply remote elements with Excalidraw's
 // own version rule, remembering the versions we've seen so remote changes never echo back.
+import { useTranslation } from 'react-i18next';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Excalidraw, exportToBlob, reconcileElements } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { apiCall } from '../lib';
 import type { WhiteboardControls } from './useWhiteboard';
+
+// Excalidraw's own menus follow the app language.
+const EXCALIDRAW_LANG: Record<string, string> = { en: 'en', fr: 'fr-FR', es: 'es-ES', pt: 'pt-BR', de: 'de-DE' };
 
 type El = { id: string; version: number; versionNonce: number; isDeleted?: boolean; [k: string]: unknown };
 
@@ -19,6 +23,7 @@ export default function WhiteboardCanvas(props: {
   isHost: boolean;
   canClose: boolean;
 }) {
+  const { t, i18n } = useTranslation();
   const { token, board, canDraw, isHost, canClose } = props;
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const [initial, setInitial] = useState<El[] | null>(null);
@@ -108,27 +113,27 @@ export default function WhiteboardCanvas(props: {
     <div className="wb">
       <div className="wb-bar">
         <span>
-          ✏️ Whiteboard{state.openedBy ? ` · opened by ${state.openedBy}` : ''}
-          {!canDraw && <span className="muted"> · view only</span>}
+          ✏️ {t('whiteboard.title')}{state.openedBy ? ` · ${t('whiteboard.openedBy', { name: state.openedBy })}` : ''}
+          {!canDraw && <span className="muted"> · {t('whiteboard.viewOnly')}</span>}
         </span>
         <span className="wb-actions">
           {isHost && (
             <label className="check small">
               <input type="checkbox" checked={state.hostsOnly} onChange={(e) => board.hostSettings({ hostsOnly: e.target.checked })} />
-              Only hosts draw
+              {t('whiteboard.hostsOnly')}
             </label>
           )}
           {isHost && (
             <button className="linkish" onClick={() => board.hostSettings({ clear: true })}>
-              Clear
+              {t('whiteboard.clear')}
             </button>
           )}
           <button className="linkish" onClick={exportPng}>
-            Save PNG
+            {t('whiteboard.savePng')}
           </button>
           {canClose && (
             <button className="btn ghost small" onClick={() => board.setOpen(false)}>
-              Close whiteboard
+              {t('controls.closeWhiteboard')}
             </button>
           )}
         </span>
@@ -136,10 +141,11 @@ export default function WhiteboardCanvas(props: {
       {(sendError || board.error) && <div className="toast wb-toast">{sendError || board.error}</div>}
       <div className="wb-canvas">
         {initial === null ? (
-          <div className="center-screen muted">Loading whiteboard…</div>
+          <div className="center-screen muted">{t('meeting.loadingWhiteboard')}</div>
         ) : (
           <Excalidraw
             excalidrawAPI={setApi}
+            langCode={EXCALIDRAW_LANG[i18n.resolvedLanguage ?? 'en'] ?? 'en'}
             initialData={{ elements: initial as never, appState: { viewBackgroundColor: '#fdfaf6' } }}
             onChange={(els) => onChange(els as unknown as readonly El[])}
             viewModeEnabled={!canDraw}

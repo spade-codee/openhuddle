@@ -1,3 +1,5 @@
+// i18next's shared instance (set up in i18n.ts); imported directly to avoid a circular import.
+import i18next from 'i18next';
 // Small helpers shared across screens: API calls, routing, local prefs.
 
 export type JoinChoices = {
@@ -21,7 +23,7 @@ export class ApiError extends Error {
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = (body as { error?: string }).error || (res.status >= 500 ? "Couldn't reach the server." : `Request failed (${res.status})`);
+    const msg = (body as { error?: string }).error || (res.status >= 500 ? i18next.t('common.serverUnreachable') : i18next.t('common.requestFailed', { status: res.status }));
     throw new ApiError(msg, res.status, body as Record<string, unknown>);
   }
   return body as T;

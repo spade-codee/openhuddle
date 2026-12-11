@@ -1,6 +1,8 @@
 // Polls: hosts ask, everyone votes, results update live for all.
 // The server pushes counts over LiveKit data (topic "poll"); who-voted-what is host-only and only on named polls.
+import { useTranslation } from 'react-i18next';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import i18n from '../i18n';
 import { useDataChannel } from '@livekit/components-react';
 import { apiCall, hostCall } from '../lib';
 
@@ -35,7 +37,7 @@ export function usePolls(token: string, notify: (text: string, ms?: number) => v
     if (fromServerPush && !seen.current.has(incoming.id)) {
       seen.current.add(incoming.id);
       if (incoming.open) {
-        notify(`📊 New poll: ${incoming.question}`, 8000);
+        notify(i18n.t('polls.newPollNotice', { question: incoming.question }), 8000);
         setUnseen((n) => n + 1);
       }
     }
@@ -76,6 +78,7 @@ export function usePolls(token: string, notify: (text: string, ms?: number) => v
 export type PollsState = ReturnType<typeof usePolls>;
 
 export function PollsPanel({ token, isHost, state, onClose }: { token: string; isHost: boolean; state: PollsState; onClose: () => void }) {
+  const { t } = useTranslation();
   const { polls, vote, merge } = state;
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
@@ -114,17 +117,17 @@ export function PollsPanel({ token, isHost, state, onClose }: { token: string; i
   const newestFirst = [...polls].sort((a, b) => b.createdAt - a.createdAt);
 
   return (
-    <aside className="side-panel polls" aria-label="Polls">
+    <aside className="side-panel polls" aria-label={t('controls.polls')}>
       <div className="chat-head">
-        <strong>Polls</strong>
+        <strong>{t('controls.polls')}</strong>
         <button className="linkish" onClick={onClose}>
-          Close
+          {t('common.close')}
         </button>
       </div>
       <div className="poll-scroll">
         {isHost && !creating && (
           <button className="btn primary small" onClick={() => setCreating(true)}>
-            + New poll
+            + {t('polls.new')}
           </button>
         )}
         {isHost && creating && (
@@ -141,7 +144,7 @@ export function PollsPanel({ token, isHost, state, onClose }: { token: string; i
         )}
         {error && <p className="error">{error}</p>}
         {newestFirst.length === 0 && !creating && (
-          <p className="muted small poll-empty">{isHost ? 'Ask the room something. Results update live.' : 'No polls yet. The host can start one.'}</p>
+          <p className="muted small poll-empty">{isHost ? t('polls.emptyHost') : t('polls.empty')}</p>
         )}
         {newestFirst.map((p) => {
           const voted = p.myVote !== null && p.myVote !== undefined;
@@ -150,7 +153,7 @@ export function PollsPanel({ token, isHost, state, onClose }: { token: string; i
             <article key={p.id} className={`poll ${p.open ? '' : 'closed'}`}>
               <header>
                 <strong>{p.question}</strong>
-                <span className={`poll-state ${p.open ? 'open' : ''}`}>{p.open ? 'Live' : 'Closed'}</span>
+                <span className={`poll-state ${p.open ? 'open' : ''}`}>{p.open ? t('polls.live') : t('polls.closed')}</span>
               </header>
               <ol>
                 {p.options.map((o, i) => {
@@ -177,11 +180,11 @@ export function PollsPanel({ token, isHost, state, onClose }: { token: string; i
                 })}
               </ol>
               <footer className="muted small">
-                {p.total} vote{p.total === 1 ? '' : 's'} · {p.anonymous ? 'Anonymous' : 'Names visible to hosts'}
+                {t('polls.votes', { count: p.total })} · {p.anonymous ? t('polls.anonymous') : t('polls.named')}
                 {p.open && voted && ' · You can change your vote'}
                 {isHost && p.open && (
                   <button className="linkish" disabled={busy === `c:${p.id}`} onClick={() => run(`c:${p.id}`, async () => merge(await hostCall<Poll>(token, `polls/${p.id}/close`, {})))}>
-                    End poll
+                    {t('polls.end')}
                   </button>
                 )}
               </footer>
@@ -194,6 +197,7 @@ export function PollsPanel({ token, isHost, state, onClose }: { token: string; i
 }
 
 function NewPoll({ onCreate, onCancel, busy }: { onCreate: (b: { question: string; options: string[]; anonymous: boolean }) => void; onCancel: () => void; busy: boolean }) {
+  const { t } = useTranslation();
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState(['', '']);
   const [anonymous, setAnonymous] = useState(true);
@@ -204,18 +208,18 @@ function NewPoll({ onCreate, onCancel, busy }: { onCreate: (b: { question: strin
   };
   return (
     <form className="poll-new" onSubmit={submit}>
-      <input autoFocus value={question} maxLength={200} placeholder="Ask a question" onChange={(e) => setQuestion(e.target.value)} aria-label="Question" />
+      <input autoFocus value={question} maxLength={200} placeholder={t('polls.ask')} onChange={(e) => setQuestion(e.target.value)} aria-label={t('polls.question')} />
       {options.map((o, i) => (
         <div key={i} className="poll-new-opt">
           <input
             value={o}
             maxLength={80}
-            placeholder={`Answer ${i + 1}`}
-            aria-label={`Answer ${i + 1}`}
+            placeholder={t('polls.answerN', { n: i + 1 })}
+            aria-label={t('polls.answerN', { n: i + 1 })}
             onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))}
           />
           {options.length > 2 && (
-            <button type="button" className="linkish" aria-label={`Remove answer ${i + 1}`} onClick={() => setOptions(options.filter((_, j) => j !== i))}>
+            <button type="button" className="linkish" aria-label={t('polls.removeAnswer', { n: i + 1 })} onClick={() => setOptions(options.filter((_, j) => j !== i))}>
               ✕
             </button>
           )}
@@ -223,18 +227,18 @@ function NewPoll({ onCreate, onCancel, busy }: { onCreate: (b: { question: strin
       ))}
       {options.length < 6 && (
         <button type="button" className="linkish accent" onClick={() => setOptions([...options, ''])}>
-          + Add answer
+          + {t('polls.addAnswer')}
         </button>
       )}
       <label className="check small">
-        <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /> Anonymous voting
+        <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} /> {t('polls.anonymousVoting')}
       </label>
       <div className="row left">
         <button className="btn primary small" type="submit" disabled={busy || !question.trim() || filled.length < 2}>
-          {busy ? 'Starting…' : 'Start poll'}
+          {busy ? t('home.starting') : t('polls.start')}
         </button>
         <button type="button" className="linkish" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </button>
       </div>
     </form>

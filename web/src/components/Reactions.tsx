@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDataChannel, useRoomContext } from '@livekit/components-react';
 import { Participant, RoomEvent } from 'livekit-client';
 import { handRaisedAt } from '../lib';
+import i18n from '../i18n';
 
 /** Only these are ever rendered, whatever arrives over the wire. */
 export const REACTIONS = ['👍', '👏', '😂', '😮', '❤️', '🎉'] as const;
@@ -32,7 +33,7 @@ export function useReactions() {
   const { send } = useDataChannel('reaction', (msg) => {
     try {
       const { e } = JSON.parse(decoder.decode(msg.payload));
-      if (typeof e === 'string' && ALLOWED.has(e)) show(e, msg.from?.name || msg.from?.identity || 'Someone');
+      if (typeof e === 'string' && ALLOWED.has(e)) show(e, msg.from?.name || msg.from?.identity || i18n.t('common.someone'));
     } catch {
       /* ignore malformed */
     }
@@ -44,7 +45,7 @@ export function useReactions() {
       const now = Date.now();
       if (now - lastSent.current < SEND_GAP_MS) return; // gentle rate limit
       lastSent.current = now;
-      show(emoji, 'You');
+      show(emoji, i18n.t('common.you'));
       send(encoder.encode(JSON.stringify({ e: emoji })), { reliable: false, topic: 'reaction' }).catch(() => {});
     },
     [send, show],
@@ -84,15 +85,15 @@ export function useNotices() {
 
     const onAttrs = (changed: Record<string, string>, p: Participant) => {
       if (p.isLocal || !('hand' in changed)) return;
-      if (handRaisedAt(changed)) push(`✋ ${nameOf(p)} raised their hand`);
+      if (handRaisedAt(changed)) push(i18n.t('notices.hand', { name: nameOf(p) }));
     };
     // Join/leave pop-ups get noisy in big meetings, so only show them in small ones.
     const small = () => room.remoteParticipants.size <= 15;
-    const onJoin = (p: Participant) => small() && push(`${nameOf(p)} joined`);
-    const onLeave = (p: Participant) => small() && push(`${nameOf(p)} left`);
+    const onJoin = (p: Participant) => small() && push(i18n.t('notices.joined', { name: nameOf(p) }));
+    const onLeave = (p: Participant) => small() && push(i18n.t('notices.left', { name: nameOf(p) }));
 
     // Everyone is told when recording starts or stops.
-    const onRec = (rec: boolean) => push(rec ? '🔴 This meeting is now being recorded' : 'Recording stopped', 6000);
+    const onRec = (rec: boolean) => push(rec ? i18n.t('notices.recording') : i18n.t('notices.recordingStopped'), 6000);
     room.on(RoomEvent.RecordingStatusChanged, onRec);
     room.on(RoomEvent.ParticipantAttributesChanged, onAttrs);
     room.on(RoomEvent.ParticipantConnected, onJoin);
