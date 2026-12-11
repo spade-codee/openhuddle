@@ -18,5 +18,8 @@ COPY --from=build /app/server/package.json server/package.json
 COPY --from=build /app/server/src server/src
 COPY --from=build /app/web/dist web/dist
 EXPOSE 3000
+# Scheduled-meeting settings are saved here (see DATA_DIR)
+RUN mkdir -p /data && chown node:node /data
+ENV DATA_DIR=/data
 USER node
 CMD ["node", "server/src/index.js"]

@@ -5,3 +5,5 @@ desktop/dist/
 *.log
 *.tsbuildinfo
 deploy/recordings/
+data/
+server/data/

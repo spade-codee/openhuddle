@@ -5,6 +5,8 @@
 //   GET  /api/config            -> which LiveKit URL the client should connect to
 //   GET  /api/new-room          -> fresh meeting code + host key for whoever started it
 //   POST /api/token             -> LiveKit token for { room, name, hostKey? }
+//   POST /api/schedule          -> { room, hostKey, startsAt, passcode?, waitingRoom? }
+//                                  pre-set security for a meeting in the future (kept until 24h after start)
 //
 // Waiting room (no auth: the request id is the guest's unguessable ticket)
 //   GET    /api/lobby/:id       -> { status: 'waiting' | 'denied' } or { status: 'admitted', token, ... }
@@ -124,6 +126,30 @@ export function createApp({
   app.get('/api/new-room', (_req, res) => {
     const room = newRoomCode();
     res.json({ room, hostKey: hostKeyFor(apiSecret, room) });
+  });
+
+  const MAX_AHEAD_MS = 90 * 24 * 3600e3;
+  app.post('/api/schedule', (req, res) => {
+    const { room, hostKey, startsAt, passcode, waitingRoom } = req.body || {};
+    if (typeof room !== 'string' || !ROOM_RE.test(room)) return res.status(400).json({ error: 'Invalid meeting code.' });
+    if (typeof hostKey !== 'string' || !safeEqual(hostKey, hostKeyFor(apiSecret, room))) {
+      return res.status(403).json({ error: 'Only the person who created this meeting can schedule it.' });
+    }
+    const at = Number(startsAt);
+    if (!Number.isFinite(at) || at < Date.now() - 3600e3 || at > Date.now() + MAX_AHEAD_MS) {
+      return res.status(400).json({ error: 'Pick a start time within the next 90 days.' });
+    }
+    try {
+      store.update(
+        room,
+        { waitingRoom: waitingRoom === true, passcode: typeof passcode === 'string' && passcode ? passcode : null },
+        { keepUntil: at + 24 * 3600e3 },
+      );
+      const st = store.settings(room);
+      res.json({ room, waitingRoom: st.waitingRoom, passcode: st.passcode });
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
   });
 
   app.post('/api/token', async (req, res) => {

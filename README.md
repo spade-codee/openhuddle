@@ -17,6 +17,7 @@ Web app + desktop app (macOS, Windows, Linux), powered by the open-source **Live
 - Gallery or speaker view, pin anyone to the main view (double-click or 📌), paged gallery for big meetings
 - Cloud recording (host): one click records the whole meeting to MP4; everyone sees a REC badge and is told when it starts; host downloads from the People panel
 - Background blur and virtual backgrounds (4 built-in; add your own in `web/public/backgrounds/`). Runs on your device; the model downloads from a CDN the first time you use it
+- Schedule meetings for later: calendar invite (.ics, Google, Outlook), copyable invitation, optional passcode/waiting room set in advance, upcoming list on the home screen
 - Meeting security: waiting room (host admits/denies, admit all), passcodes (invite links carry `?pwd=`), lock
 - Raise hand (Alt+Y) with a hand queue in order raised; host can lower one or all hands
 - Emoji reactions (👍 👏 😂 😮 ❤️ 🎉) that float up over the call, plus pop-up notices for hands and joins
@@ -135,6 +136,7 @@ Logs: `docker compose -f deploy/docker-compose.yml logs -f`
 ```bash
 npm test -w server     # token, host-control, waiting-room API tests (no LiveKit needed)
 npm test -w desktop    # deep-link / server-address parsing
+npm test -w web        # calendar invite (.ics / Google / Outlook) builders
 ```
 
 ## How it works
@@ -163,7 +165,7 @@ Browser / Desktop app ──HTTPS──► app server  (/api/token signs a LiveK
 ## Roadmap (next steps)
 
 1. Breakout rooms
-2. Accounts + scheduled meetings + calendar invites
+2. Accounts (sync scheduled meetings across devices), email invites
 3. Upload-your-own backgrounds, noise suppression, recording to S3
 4. Mobile apps (React Native, LiveKit SDK)
 

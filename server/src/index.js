@@ -1,8 +1,10 @@
 // Starts the OpenHuddle app server. All routes live in app.js.
 import { fileURLToPath } from 'node:url';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { EgressClient, RoomServiceClient } from 'livekit-server-sdk';
 import { createApp } from './app.js';
+import { RoomStore } from './rooms.js';
 
 const PORT = Number(process.env.PORT || 3000);
 const apiKey = process.env.LIVEKIT_API_KEY || 'devkey';
@@ -22,12 +24,38 @@ if (apiSecret === 'secret' && process.env.NODE_ENV === 'production') {
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+// Optional persistence so scheduled meetings' passcodes / waiting rooms survive restarts.
+const dataDir = process.env.DATA_DIR || '';
+const store = new RoomStore();
+if (dataDir) {
+  const file = path.join(dataDir, 'rooms.json');
+  try {
+    store.restore(JSON.parse(readFileSync(file, 'utf8')));
+  } catch {
+    /* first run */
+  }
+  let timer = null;
+  store.onChange = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      try {
+        mkdirSync(dataDir, { recursive: true });
+        writeFileSync(`${file}.tmp`, JSON.stringify(store.snapshot()));
+        renameSync(`${file}.tmp`, file); // atomic replace
+      } catch (err) {
+        console.error('could not save room settings', err.message);
+      }
+    }, 500);
+  };
+}
 const app = createApp({
   apiKey,
   apiSecret,
   publicUrl,
   roomService: new RoomServiceClient(apiUrl, apiKey, apiSecret),
   webDist: path.resolve(here, '../../web/dist'),
+  store,
   egress: recordingsDir ? new EgressClient(apiUrl, apiKey, apiSecret) : undefined,
   recordingsDir: recordingsDir || undefined,
   egressOutDir,
@@ -36,5 +64,6 @@ const app = createApp({
 app.listen(PORT, () => {
   console.log(`OpenHuddle server on http://localhost:${PORT}`);
   console.log(`LiveKit public URL: ${publicUrl || '(auto: ws://<page host>:7880)'}  ·  API: ${apiUrl}`);
+  console.log(`Saved settings: ${dataDir ? path.join(dataDir, 'rooms.json') : 'memory only (set DATA_DIR to keep scheduled meetings across restarts)'}`);
   console.log(`Recording: ${recordingsDir ? `on (files in ${recordingsDir})` : 'off (set RECORDINGS_DIR to enable)'}`);
 });
