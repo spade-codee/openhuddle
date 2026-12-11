@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, useRoomContext, useTrackToggle } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { BreakoutIcon, CaptionsIcon, MoreIcon, PenIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
+import { BreakoutIcon, CaptionsIcon, MoreIcon, SparkleIcon, PenIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
 import type { RecordingControls } from './useRecording';
 import { apiCall, hostCall } from '../lib';
 import { useMeeting } from './MeetingContext';
@@ -28,11 +28,13 @@ type Props = {
   /** host/co-host in the main room only */
   breakouts: { open: boolean; toggle: () => void } | null;
   polls: { open: boolean; unseen: number; toggle: () => void };
+  /** AI meeting notes (hosts, when the server has a model configured). */
+  notes?: { open: boolean; toggle: () => void } | null;
   whiteboard: { active: boolean; disabled: boolean; toggle: () => void };
   captions: ReturnType<typeof useCaptions>;
 };
 
-export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts, polls, whiteboard, captions }: Props) {
+export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts, polls, whiteboard, captions, notes }: Props) {
   const { t } = useTranslation();
   const room = useRoomContext();
   const { token, isHost: isOwner } = useMeeting();
@@ -228,6 +230,17 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         <PollIcon />
         {polls.unseen > 0 && <span className="badge">{polls.unseen}</span>}
       </button>
+      {notes && (
+        <button
+          className={`round ${notes.open ? 'active' : ''}`}
+          onClick={notes.toggle}
+          title={t('notes.title')}
+          aria-pressed={notes.open}
+          aria-label={t('notes.title')}
+        >
+          <SparkleIcon />
+        </button>
+      )}
       {breakouts && (
         <button
           className={`round ${breakouts.open ? 'active' : ''}`}

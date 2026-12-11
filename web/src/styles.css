@@ -564,3 +564,16 @@ span.chip { cursor: default; }
 .chat-progress { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .chat-progress span { display: block; height: 100%; background: var(--accent); transition: width .2s; }
 .chat-drop { position: absolute; inset: 8px; border: 2px dashed var(--accent-hi); border-radius: 14px; background: rgba(15, 15, 18, .85); display: grid; place-items: center; font-weight: 600; pointer-events: none; z-index: 5; }
+
+/* AI notes */
+.notes-empty { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; line-height: 1.5; }
+.notes-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.notes-privacy { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
+.md { line-height: 1.5; font-size: .92rem; }
+.md h4, .md h3, .md h5 { margin: 14px 0 6px; font-size: .95rem; color: var(--accent-hi); }
+.md ul { margin: 0; padding-left: 18px; }
+.md ul.tasks { list-style: none; padding-left: 2px; }
+.md ul.tasks input { accent-color: var(--accent); margin-right: 4px; }
+.md li { margin: 3px 0; }
+.md p { margin: 6px 0; }
+.md code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font-size: .85em; }

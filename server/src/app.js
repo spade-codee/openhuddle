@@ -50,12 +50,14 @@
 //   POST /api/host/mute-all     -> mute every microphone except the host's
 //   POST /api/host/remove       -> { identity }            remove someone from the meeting
 //   POST /api/host/end          -> {}                      end the meeting for everyone (owner only)
+//   POST /api/host/notes        -> { transcript, language } AI meeting notes (if AI_BASE_URL is set)
 //   POST /api/host/lock         -> { locked }              stop/allow new people joining
 //   POST /api/host/lower-hand   -> { identity }            lower someone's raised hand
 //   POST /api/host/lower-hands  -> lower every raised hand
 //
 // Hosts are whoever pressed "New meeting": they get a host key = HMAC(secret, room).
 // It's stateless (survives restarts) and can't be guessed without the API secret.
+import { cleanTranscript } from './notes.js';
 import { rateLimit, securityHeaders } from './ratelimit.js';
 import express from 'express';
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
@@ -125,6 +127,7 @@ export function createApp({
   recordingsDir,
   egressOutDir = '/out',
   limits = {},
+  notesClient, // optional: AI meeting notes (createNotesClient)
   trustProxy = 'loopback, linklocal, uniquelocal',
   frameAncestors = "'self'",
 }) {
@@ -157,9 +160,12 @@ export function createApp({
   if (limits.lobby) app.use('/api/lobby', rateLimit({ limit: limits.lobby }));
   // Small bodies everywhere except whiteboard batches.
   app.use('/api/me/whiteboard/elements', express.json({ limit: '1mb' }));
+  app.use('/api/host/notes', express.json({ limit: '2mb' })); // transcripts
   app.use(express.json({ limit: '4kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  // Which optional features this server has, so the web app only shows what works.
+  app.get('/api/features', (_req, res) => res.json({ aiNotes: !!notesClient }));
 
   app.get('/api/config', (_req, res) => res.json({ livekitUrl: publicUrl || null }));
 
@@ -755,6 +761,27 @@ export function createApp({
       res.json({ ok: true });
     } catch (err) {
       fail(res, err, 'remove them');
+    }
+  });
+
+  // AI meeting notes from the caption transcript the host's device collected. Hosts and co-hosts only:
+  // a self-hosted model is a shared, limited resource.
+  const notesLimit = rateLimit({ limit: 6, windowMs: 10 * 60_000, message: 'Notes were generated several times in a row. Try again in a few minutes.' });
+  host.post('/notes', notesLimit, async (req, res) => {
+    if (!notesClient) return res.status(404).json({ error: 'AI notes are not set up on this server.' });
+    let transcript;
+    try {
+      transcript = cleanTranscript(req.body?.transcript);
+    } catch (e) {
+      return res.status(400).json({ error: e.message });
+    }
+    const language = typeof req.body?.language === 'string' ? req.body.language.slice(0, 5) : 'en';
+    try {
+      const out = await notesClient.notes({ transcript, room: req.hostCtx.room.split('--')[0], language });
+      res.json(out);
+    } catch (e) {
+      console.error('[notes]', e.message, e.detail || e.cause?.message || '');
+      res.status(e.status || 500).json({ error: e.message || "Couldn't write the notes." });
     }
   });
 

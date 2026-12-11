@@ -1,4 +1,6 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
+import NotesPanel from './NotesPanel';
+import { useFeatures } from '../features';
 import { useCaptions } from '../captions/useCaptions';
 import { CaptionsOverlay } from '../captions/CaptionsOverlay';
 import { Trans, useTranslation } from 'react-i18next';
@@ -34,7 +36,7 @@ import { Notices, ReactionLayer, useNotices, useReactions } from './Reactions';
 import { LinkIcon, Logo, UsersIcon } from './Icons';
 
 type Props = { room: string; choices: JoinChoices; onLeave: (message?: string) => void };
-type Side = 'chat' | 'people' | 'breakouts' | 'polls' | null;
+type Side = 'chat' | 'people' | 'breakouts' | 'polls' | 'notes' | null;
 
 type Conn = { token: string; url: string; host: boolean };
 type Gate =
@@ -254,6 +256,7 @@ function MeetingBody(props: {
   const polls = usePolls(token, push);
   const board = useWhiteboard(token, push);
   const captions = useCaptions(room, push);
+  const features = useFeatures();
   const myName = localParticipant.name || localParticipant.identity;
   const canDraw = !board.state.hostsOnly || isHost;
   const canCloseBoard = isHost || board.state.openedBy === myName;
@@ -315,6 +318,7 @@ function MeetingBody(props: {
         </div>
         {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} sentTo={sentTo} initialTo={dmTo} />}
         {side === 'polls' && <PollsPanel token={token} isHost={isHost} state={polls} onClose={() => setSide(null)} />}
+        {side === 'notes' && isHost && <NotesPanel token={token} room={room} captions={captions} onPostToChat={(text) => send(text)} onClose={() => setSide(null)} />}
         {side === 'breakouts' && isHost && !breakout && <BreakoutPanel mainToken={mainToken} goTo={move} onClose={() => setSide(null)} />}
         {side === 'people' && <People token={token} isHost={isHost} isOwner={isOwner} host={host} recording={recording} onClose={() => setSide(null)} onMessage={(id) => (setDmTo(id), setSide('chat'))} />}
       </div>
@@ -326,6 +330,7 @@ function MeetingBody(props: {
         recording={recording}
         breakouts={isHost && !breakout ? { open: side === 'breakouts', toggle: () => toggle('breakouts') } : null}
         polls={{ open: side === 'polls', unseen: side === 'polls' ? 0 : polls.unseen, toggle: () => toggle('polls') }}
+        notes={features.aiNotes && isHost ? { open: side === 'notes', toggle: () => toggle('notes') } : null}
         whiteboard={{
           active: board.state.active,
           // Open it, or close it if you're allowed to; otherwise the button is disabled while it's open.

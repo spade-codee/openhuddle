@@ -175,3 +175,10 @@ export const FileIcon = ({ size }: P) => (
     <path d="M14 3v5h5" />
   </svg>
 );
+
+export const SparkleIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M12 3l1.8 4.9L18.7 9.7 13.8 11.5 12 16.4 10.2 11.5 5.3 9.7 10.2 7.9z" />
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" />
+  </svg>
+);

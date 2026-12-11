@@ -364,5 +364,25 @@
   "pwa": {
     "install": "Install app",
     "iosHint": "To install: tap the Share button in Safari, then “Add to Home Screen”."
+  },
+  "notes": {
+    "title": "AI notes",
+    "fileTitle": "Meeting notes · {{room}}",
+    "footer": "Written by {{model}} from live captions. Check before sharing.",
+    "howItWorks": "AI notes are written from the live captions: a summary, decisions, action items and open questions. Turn on captions and they'll be collected from everyone who speaks.",
+    "waitingForSpeech": "Captions are on. Notes can be written once people have spoken.",
+    "writing": "Writing notes… {{s}}s",
+    "generate": "Write notes",
+    "regenerate": "Rewrite with latest",
+    "lines_one": "{{count}} caption line so far",
+    "lines_other": "{{count}} caption lines so far",
+    "meta_one": "By {{model}} at {{time}} from {{count}} line. Check before sharing.",
+    "meta_other": "By {{model}} at {{time}} from {{count}} lines. Check before sharing.",
+    "copy": "Copy",
+    "copied": "Copied to clipboard.",
+    "download": "Download .md",
+    "postToChat": "Post in chat",
+    "posted": "Posted in chat.",
+    "privacy": "The transcript is sent only to the AI model this server is set up with, and nothing is stored."
   }
 }

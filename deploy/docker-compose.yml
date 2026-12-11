@@ -37,9 +37,26 @@ services:
       LIVEKIT_API_URL: http://127.0.0.1:7880
       RECORDINGS_DIR: ${RECORDINGS_DIR:-}
       DATA_DIR: /data
+      # AI meeting notes: any OpenAI-compatible API. With --profile ai this is the bundled Ollama.
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_MODEL: ${AI_MODEL:-llama3.1:8b}
+      AI_API_KEY: ${AI_API_KEY:-}
     volumes:
       - ./recordings:/recordings:ro
       - app_data:/data
+
+  # Local AI for meeting notes (Ollama). Only started with --profile ai.
+  # Then: docker compose exec ollama ollama pull llama3.1:8b
+  # and set AI_BASE_URL=http://127.0.0.1:11434/v1 in .env
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ai]
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434 # only reachable from this machine
+    volumes:
+      - ollama_models:/root/.ollama
 
   # Cloud recording (LiveKit Egress). Only started with --profile recording.
   egress:
@@ -74,5 +91,6 @@ services:
 
 volumes:
   app_data:
+  ollama_models:
   caddy_data:
   caddy_config:

@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { EgressClient, RoomServiceClient } from 'livekit-server-sdk';
 import { DEFAULT_LIMITS, createApp } from './app.js';
+import { createNotesClient } from './notes.js';
 import { RoomStore } from './rooms.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -49,6 +50,12 @@ if (dataDir) {
     }, 500);
   };
 }
+// AI meeting notes (optional): any OpenAI-compatible chat API, e.g. Ollama at http://localhost:11434/v1
+const aiBaseUrl = process.env.AI_BASE_URL || '';
+const notesClient = aiBaseUrl
+  ? createNotesClient({ baseUrl: aiBaseUrl, model: process.env.AI_MODEL || 'llama3.1:8b', apiKey: process.env.AI_API_KEY || '' })
+  : undefined;
+
 const app = createApp({
   apiKey,
   apiSecret,
@@ -63,11 +70,13 @@ const app = createApp({
   limits: process.env.RATE_LIMIT === 'off' ? {} : DEFAULT_LIMITS,
   trustProxy: process.env.TRUST_PROXY || undefined,
   frameAncestors: process.env.FRAME_ANCESTORS || undefined,
+  notesClient,
 });
 
 app.listen(PORT, () => {
   console.log(`OpenHuddle server on http://localhost:${PORT}`);
   console.log(`LiveKit public URL: ${publicUrl || '(auto: ws://<page host>:7880)'}  ·  API: ${apiUrl}`);
   console.log(`Saved settings: ${dataDir ? path.join(dataDir, 'rooms.json') : 'memory only (set DATA_DIR to keep scheduled meetings across restarts)'}`);
+  console.log(`AI notes: ${notesClient ? `on (${notesClient.model} at ${aiBaseUrl})` : 'off (set AI_BASE_URL to enable)'}`);
   console.log(`Recording: ${recordingsDir ? `on (files in ${recordingsDir})` : 'off (set RECORDINGS_DIR to enable)'}`);
 });

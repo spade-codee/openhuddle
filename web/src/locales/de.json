@@ -364,5 +364,25 @@
   "pwa": {
     "install": "App installieren",
     "iosHint": "Zum Installieren: Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“."
+  },
+  "notes": {
+    "title": "KI-Notizen",
+    "fileTitle": "Meeting-Notizen · {{room}}",
+    "footer": "Von {{model}} aus den Live-Untertiteln geschrieben. Vor dem Teilen prüfen.",
+    "howItWorks": "KI-Notizen entstehen aus den Live-Untertiteln: eine Zusammenfassung, Entscheidungen, Aufgaben und offene Fragen. Schalte die Untertitel ein, dann werden sie von allen gesammelt, die sprechen.",
+    "waitingForSpeech": "Die Untertitel sind an. Notizen können geschrieben werden, sobald jemand gesprochen hat.",
+    "writing": "Notizen werden geschrieben… {{s}} s",
+    "generate": "Notizen schreiben",
+    "regenerate": "Mit Neuestem neu schreiben",
+    "lines_one": "Bisher {{count}} Untertitelzeile",
+    "lines_other": "Bisher {{count}} Untertitelzeilen",
+    "meta_one": "Von {{model}} um {{time}} aus {{count}} Zeile. Vor dem Teilen prüfen.",
+    "meta_other": "Von {{model}} um {{time}} aus {{count}} Zeilen. Vor dem Teilen prüfen.",
+    "copy": "Kopieren",
+    "copied": "In die Zwischenablage kopiert.",
+    "download": ".md herunterladen",
+    "postToChat": "Im Chat posten",
+    "posted": "Im Chat gepostet.",
+    "privacy": "Das Transkript wird nur an das auf diesem Server eingerichtete KI-Modell gesendet, und nichts wird gespeichert."
   }
 }
