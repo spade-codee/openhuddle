@@ -7,6 +7,7 @@ import { CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, 
 import { apiCall } from '../lib';
 import { useMeeting } from './MeetingContext';
 import { REACTIONS } from './Reactions';
+import { blurSupported, useBackgroundBlur } from './useBackgroundBlur';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? '⌘' : 'Ctrl';
@@ -22,6 +23,8 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact }: Pr
   const handUp = !!useParticipantAttribute('hand', { participant: localParticipant });
   const [handBusy, setHandBusy] = useState(false);
   const [tray, setTray] = useState(false);
+  // Lives here (always mounted) so blur is re-applied whenever the camera comes back on.
+  const blur = useBackgroundBlur();
   const mic = useTrackToggle({ source: Track.Source.Microphone });
   const cam = useTrackToggle({ source: Track.Source.Camera });
   const screen = useTrackToggle({
@@ -80,7 +83,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact }: Pr
   return (
     <footer className="controls">
       {error && <div className="toast">{error}</div>}
-      {settings && <DeviceSettings onClose={() => setSettings(false)} />}
+      {settings && <DeviceSettings onClose={() => setSettings(false)} blur={blur} />}
       <button
         className={`round ${mic.enabled ? '' : 'off'}`}
         onClick={() => toggle(mic, 'microphone')}
@@ -157,7 +160,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact }: Pr
   );
 }
 
-function DeviceSettings({ onClose }: { onClose: () => void }) {
+function DeviceSettings({ onClose, blur }: { onClose: () => void; blur: ReturnType<typeof useBackgroundBlur> }) {
   const mics = useMediaDeviceSelect({ kind: 'audioinput' });
   const cams = useMediaDeviceSelect({ kind: 'videoinput' });
   const speakers = useMediaDeviceSelect({ kind: 'audiooutput' });
@@ -175,6 +178,17 @@ function DeviceSettings({ onClose }: { onClose: () => void }) {
       <Picker label="Microphone" sel={mics} />
       {canPickSpeaker && <Picker label="Speaker" sel={speakers} />}
       <Picker label="Camera" sel={cams} />
+      {blurSupported() && (
+        <label className="switch row-switch">
+          <span className="switch-text">
+            Blur my background
+            <small className="muted">{blur.busy ? 'Loading…' : 'Runs on your device'}</small>
+          </span>
+          <input type="checkbox" checked={blur.enabled} disabled={blur.busy} onChange={(e) => blur.toggle(e.target.checked)} />
+          <span className="track" aria-hidden />
+        </label>
+      )}
+      {blur.error && <p className="error">{blur.error}</p>}
     </div>
   );
 }

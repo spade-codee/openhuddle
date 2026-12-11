@@ -1,7 +1,8 @@
 // Video layout.
 // - Gallery: picks the column count that makes 16:9 tiles as large as possible.
-// - Spotlight: when someone shares their screen, it fills the stage and cameras move to a side strip.
-import { useLayoutEffect, useRef, useState } from 'react';
+// - Spotlight: a pinned tile, a screen share, or (in speaker view) the active speaker fills the stage;
+//   everyone else moves to a side strip. Double-click or use the pin button on any tile.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   TrackReferenceOrPlaceholder,
   VideoTrack,
@@ -9,9 +10,10 @@ import {
   useIsMuted,
   useIsSpeaking,
   useParticipantAttributes,
+  useRoomContext,
   useTracks,
 } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { Participant, RoomEvent, Track } from 'livekit-client';
 import { colorFor, handRaisedAt, initials, isHostMetadata } from '../lib';
 import { MicOffIcon, ScreenIcon } from './Icons';
 
@@ -51,7 +53,28 @@ const byJoinOrder = (a: TrackReferenceOrPlaceholder, b: TrackReferenceOrPlacehol
   return (a.participant.joinedAt?.getTime() ?? 0) - (b.participant.joinedAt?.getTime() ?? 0);
 };
 
-export default function Grid() {
+export type Layout = 'gallery' | 'speaker';
+
+const keyOf = (t: TrackReferenceOrPlaceholder) => `${t.participant.identity}:${t.source}`;
+
+/** Most recent remote speaker, kept until someone else talks (no flicker during pauses). */
+function useStickySpeaker() {
+  const room = useRoomContext();
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    const on = (speakers: Participant[]) => {
+      const remote = speakers.find((s) => !s.isLocal);
+      if (remote) setId(remote.identity);
+    };
+    room.on(RoomEvent.ActiveSpeakersChanged, on);
+    return () => {
+      room.off(RoomEvent.ActiveSpeakersChanged, on);
+    };
+  }, [room]);
+  return id;
+}
+
+export default function Grid({ layout = 'gallery' }: { layout?: Layout }) {
   const tracks = useTracks(
     [
       { source: Track.Source.Camera, withPlaceholder: true },
@@ -60,6 +83,9 @@ export default function Grid() {
     { onlySubscribed: false },
   );
   const [box, size] = useSize();
+  const [pinned, setPinned] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const speaker = useStickySpeaker();
 
   const cameras = tracks.filter((t) => t.source === Track.Source.Camera).sort(byJoinOrder);
   // Show the most recent share first (remote shares before your own, so you don't stare at yourself).
@@ -67,38 +93,71 @@ export default function Grid() {
     .filter((t) => t.source === Track.Source.ScreenShare && isTrackReference(t))
     .sort((a, b) => Number(a.participant.isLocal) - Number(b.participant.isLocal));
 
-  if (shares.length > 0) {
-    const [main, ...otherShares] = shares;
-    const strip = [...otherShares, ...cameras];
+  const all = [...shares, ...cameras];
+  const pinnedRef = pinned ? all.find((t) => keyOf(t) === pinned) : undefined;
+  const togglePin = (t: TrackReferenceOrPlaceholder) => setPinned((cur) => (cur === keyOf(t) ? null : keyOf(t)));
+
+  // What gets the big tile: a pin beats a screen share beats the active speaker (speaker view only).
+  let focus: TrackReferenceOrPlaceholder | undefined = pinnedRef ?? shares[0];
+  if (!focus && layout === 'speaker' && cameras.length > 1) {
+    focus = cameras.find((t) => t.participant.identity === speaker) ?? cameras.find((t) => !t.participant.isLocal);
+  }
+
+  if (focus) {
+    const strip = all.filter((t) => keyOf(t) !== keyOf(focus!));
     const stripW = Math.min(260, Math.max(160, size.w * 0.2));
     return (
       <main className="grid-wrap spotlight" ref={box}>
         <div className="spot-main">
-          <Tile trackRef={main} width={Math.max(200, size.w - stripW - GAP)} fit />
+          <Tile trackRef={focus} width={Math.max(200, size.w - (strip.length ? stripW + GAP : 0))} fit pinned={!!pinnedRef} onPin={() => togglePin(focus!)} />
         </div>
-        <div className="spot-strip" style={{ width: stripW }}>
-          {strip.map((t) => (
-            <Tile key={`${t.participant.identity}:${t.source}`} trackRef={t} width={stripW} />
-          ))}
-        </div>
+        {strip.length > 0 && (
+          <div className="spot-strip" style={{ width: stripW }}>
+            {strip.map((t) => (
+              <Tile key={keyOf(t)} trackRef={t} width={stripW} onPin={() => togglePin(t)} />
+            ))}
+          </div>
+        )}
       </main>
     );
   }
 
-  const { cols, tileW } = bestLayout(Math.max(1, cameras.length), size.w, size.h);
+  // Gallery, paged so big meetings stay watchable (and only visible videos are downloaded).
+  const perPage = size.w < 700 ? 6 : 25;
+  const pages = Math.max(1, Math.ceil(cameras.length / perPage));
+  const current = Math.min(page, pages - 1);
+  const visible = cameras.slice(current * perPage, current * perPage + perPage);
+  const navH = pages > 1 ? 44 : 0;
+  const { cols, tileW } = bestLayout(Math.max(1, visible.length), size.w, size.h - navH);
   return (
     <main className="grid-wrap" ref={box}>
       <div className="grid" style={{ gridTemplateColumns: `repeat(${cols}, ${tileW}px)`, gap: GAP }}>
-        {cameras.map((t) => (
-          <Tile key={`${t.participant.identity}:${t.source}`} trackRef={t} width={tileW} />
+        {visible.map((t) => (
+          <Tile key={keyOf(t)} trackRef={t} width={tileW} onPin={cameras.length > 1 ? () => togglePin(t) : undefined} />
         ))}
       </div>
+      {pages > 1 && (
+        <nav className="pager" aria-label="Gallery pages">
+          <button className="linkish" disabled={current === 0} onClick={() => setPage(current - 1)} aria-label="Previous page">
+            ‹ Prev
+          </button>
+          <span className="muted">
+            {current + 1} / {pages}
+          </span>
+          <button className="linkish" disabled={current >= pages - 1} onClick={() => setPage(current + 1)} aria-label="Next page">
+            Next ›
+          </button>
+        </nav>
+      )}
       {cameras.length === 1 && <p className="alone">You're the only one here. Copy the invite link to bring people in.</p>}
     </main>
   );
 }
 
-function Tile({ trackRef, width, fit }: { trackRef: TrackReferenceOrPlaceholder; width: number; fit?: boolean }) {
+type TileProps = { trackRef: TrackReferenceOrPlaceholder; width: number; fit?: boolean; pinned?: boolean; onPin?: () => void };
+
+function Tile({ trackRef, width, fit, pinned, onPin }: TileProps) {
+
   const p = trackRef.participant;
   const isScreen = trackRef.source === Track.Source.ScreenShare;
   const speaking = useIsSpeaking(p);
@@ -111,7 +170,8 @@ function Tile({ trackRef, width, fit }: { trackRef: TrackReferenceOrPlaceholder;
 
   return (
     <div
-      className={`tile ${speaking && !isScreen ? 'speaking' : ''} ${isScreen ? 'screen' : ''} ${handUp ? 'hand' : ''}`}
+      className={`tile ${speaking && !isScreen ? 'speaking' : ''} ${isScreen ? 'screen' : ''} ${handUp ? 'hand' : ''} ${fit ? 'fit' : ''}`}
+      onDoubleClick={onPin}
       style={fit ? { width: '100%', height: '100%' } : { width, height: (width * 9) / 16 }}
       data-identity={p.identity}
       data-source={trackRef.source}
@@ -124,6 +184,17 @@ function Tile({ trackRef, width, fit }: { trackRef: TrackReferenceOrPlaceholder;
         </div>
       )}
       {isScreen && p.isLocal && <div className="self-share-note">You're sharing your screen</div>}
+      {onPin && (
+        <button
+          className={`pin-btn ${pinned ? 'on' : ''}`}
+          onClick={onPin}
+          title={pinned ? 'Unpin' : 'Pin to the main view'}
+          aria-label={pinned ? `Unpin ${name}` : `Pin ${name}`}
+          aria-pressed={!!pinned}
+        >
+          📌
+        </button>
+      )}
       {handUp && (
         <div className="hand-badge" aria-label="Hand raised">
           ✋
