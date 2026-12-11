@@ -51,6 +51,7 @@
 - **Background blur and virtual backgrounds**, processed on your device
 - **Background noise removal** on your device: *Standard* (RNNoise, self-hosted) or *Enhanced* ([DeepFilterNet3](https://github.com/Rikorose/DeepFilterNet) via [longpipe](https://github.com/sb2702/longpipe)) for keyboards, fans and chatter
 - **Live captions and transcripts**: each person's speech is turned into text by [Whisper](https://github.com/openai/whisper) on their own device ([transformers.js](https://github.com/huggingface/transformers.js), WebGPU or WebAssembly), so no audio goes to a cloud service. Download the transcript as a text file
+- **Speaks your language**: English, Français, Español, Português and Deutsch, picked from your browser and switchable anytime ([help translate](CONTRIBUTING.md#translating))
 - Keyboard shortcuts: ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
 
 </td>

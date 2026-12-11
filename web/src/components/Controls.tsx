@@ -1,6 +1,7 @@
 // Bottom control bar: mic, camera, screen share, hand, reactions, chat, device settings, leave.
 // Shortcuts: Ctrl/Cmd+D mic, Ctrl/Cmd+E camera, Alt+Y raise/lower hand.
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, useRoomContext, useTrackToggle } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { BreakoutIcon, CaptionsIcon, PenIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
@@ -10,6 +11,7 @@ import { useMeeting } from './MeetingContext';
 import { REACTIONS } from './Reactions';
 import { BACKGROUNDS, blurSupported, thumbUrl, useBackgroundBlur } from './useBackgroundBlur';
 import { NoiseMode, useNoiseSuppression } from './useNoiseSuppression';
+import LanguagePicker from './LanguagePicker';
 import type { useCaptions } from '../captions/useCaptions';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -31,6 +33,7 @@ type Props = {
 };
 
 export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts, polls, whiteboard, captions }: Props) {
+  const { t } = useTranslation();
   const room = useRoomContext();
   const { token } = useMeeting();
   const { localParticipant } = useLocalParticipant();
@@ -50,14 +53,14 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
   const [settings, setSettings] = useState(false);
   const [error, setError] = useState('');
 
-  async function toggle(t: { toggle: () => Promise<unknown> }, what: string) {
+  async function toggle(tr: { toggle: () => Promise<unknown> }, what: string) {
     try {
       setError('');
-      await t.toggle();
+      await tr.toggle();
     } catch (e) {
       // Closing the browser's screen picker without choosing is not an error worth showing.
       if ((e as Error)?.name === 'NotAllowedError' && what === 'screen') return;
-      setError(`Couldn't turn on your ${what}. Check browser permissions.`);
+      setError(t(`controls.failed.${what}`));
     }
   }
 
@@ -68,7 +71,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
     try {
       await apiCall(token, 'me/hand', { raised: !handUp });
     } catch (e) {
-      setError((e as Error).message || "Couldn't update your hand.");
+      setError((e as Error).message || t('controls.handFailed'));
     } finally {
       setHandBusy(false);
     }
@@ -104,9 +107,9 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         className={`round ${mic.enabled ? '' : 'off'}`}
         onClick={() => toggle(mic, 'microphone')}
         disabled={mic.pending}
-        title={`${mic.enabled ? 'Mute' : 'Unmute'} (${mod}+D)`}
+        title={`${mic.enabled ? t('controls.mute') : t('controls.unmute')} (${mod}+D)`}
         aria-pressed={!mic.enabled}
-        aria-label={mic.enabled ? 'Mute microphone' : 'Unmute microphone'}
+        aria-label={mic.enabled ? t('controls.muteMic') : t('controls.unmuteMic')}
       >
         {mic.enabled ? <MicIcon /> : <MicOffIcon />}
       </button>
@@ -114,9 +117,9 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         className={`round ${cam.enabled ? '' : 'off'}`}
         onClick={() => toggle(cam, 'camera')}
         disabled={cam.pending}
-        title={`${cam.enabled ? 'Stop video' : 'Start video'} (${mod}+E)`}
+        title={`${cam.enabled ? t('controls.stopVideo') : t('controls.startVideo')} (${mod}+E)`}
         aria-pressed={!cam.enabled}
-        aria-label={cam.enabled ? 'Turn off camera' : 'Turn on camera'}
+        aria-label={cam.enabled ? t('controls.camOff') : t('controls.camOn')}
       >
         {cam.enabled ? <CamIcon /> : <CamOffIcon />}
       </button>
@@ -125,9 +128,9 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
           className={`round ${screen.enabled ? 'active' : ''}`}
           onClick={() => toggle(screen, 'screen')}
           disabled={screen.pending}
-          title={screen.enabled ? 'Stop sharing' : 'Share screen'}
+          title={screen.enabled ? t('controls.stopSharing') : t('controls.shareScreen')}
           aria-pressed={screen.enabled}
-          aria-label={screen.enabled ? 'Stop sharing your screen' : 'Share your screen'}
+          aria-label={screen.enabled ? t('controls.stopSharingLabel') : t('controls.shareScreenLabel')}
         >
           <ScreenIcon />
         </button>
@@ -136,32 +139,32 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         className={`round ${handUp ? 'raised' : ''}`}
         onClick={toggleHand}
         disabled={handBusy}
-        title={`${handUp ? 'Lower hand' : 'Raise hand'} (Alt+Y)`}
+        title={`${handUp ? t('controls.lowerHand') : t('controls.raiseHand')} (Alt+Y)`}
         aria-pressed={handUp}
-        aria-label={handUp ? 'Lower your hand' : 'Raise your hand'}
+        aria-label={handUp ? t('controls.lowerHandLabel') : t('controls.raiseHandLabel')}
       >
         <HandIcon />
       </button>
       <div className="tray-wrap">
         {tray && (
-          <div className="reaction-tray" role="menu" aria-label="Send a reaction">
+          <div className="reaction-tray" role="menu" aria-label={t('controls.sendReaction')}>
             {REACTIONS.map((e) => (
-              <button key={e} role="menuitem" onClick={() => onReact(e)} aria-label={`React ${e}`}>
+              <button key={e} role="menuitem" onClick={() => onReact(e)} aria-label={t('controls.react', { emoji: e })}>
                 {e}
               </button>
             ))}
           </div>
         )}
-        <button className={`round ${tray ? 'active' : ''}`} onClick={() => setTray((t) => !t)} title="Reactions" aria-expanded={tray} aria-label="Reactions">
+        <button className={`round ${tray ? 'active' : ''}`} onClick={() => setTray((v) => !v)} title={t('controls.reactions')} aria-expanded={tray} aria-label={t('controls.reactions')}>
           <SmileIcon />
         </button>
       </div>
       <button
         className={`round ${chatOpen ? 'active' : ''}`}
         onClick={onToggleChat}
-        title="Chat"
+        title={t('controls.chat')}
         aria-pressed={chatOpen}
-        aria-label={unread ? `Chat, ${unread} unread` : 'Chat'}
+        aria-label={unread ? t('controls.chatUnread', { count: unread }) : t('controls.chat')}
       >
         <ChatIcon />
         {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
@@ -170,30 +173,30 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         <button
           className={`round ${captions.on ? 'active' : ''}`}
           onClick={captions.toggle}
-          title={captions.on ? 'Turn off captions' : 'Turn on live captions'}
+          title={captions.on ? t('captions.off') : t('captions.on')}
           aria-pressed={captions.on}
-          aria-label={captions.on ? 'Turn off captions' : 'Turn on live captions'}
+          aria-label={captions.on ? t('captions.off') : t('captions.on')}
         >
           <CaptionsIcon />
-          {!captions.on && captions.othersOn && captions.transcribing && <span className="dot" title="Your speech is being captioned for others" />}
+          {!captions.on && captions.othersOn && captions.transcribing && <span className="dot" title={t('captions.beingCaptioned')} />}
         </button>
       )}
       <button
         className={`round ${whiteboard.active ? 'active' : ''}`}
         onClick={whiteboard.toggle}
         disabled={whiteboard.disabled}
-        title={whiteboard.active ? 'Close whiteboard' : 'Open whiteboard'}
+        title={whiteboard.active ? t('controls.closeWhiteboard') : t('controls.openWhiteboard')}
         aria-pressed={whiteboard.active}
-        aria-label={whiteboard.active ? 'Close whiteboard' : 'Open whiteboard'}
+        aria-label={whiteboard.active ? t('controls.closeWhiteboard') : t('controls.openWhiteboard')}
       >
         <PenIcon />
       </button>
       <button
         className={`round ${polls.open ? 'active' : ''}`}
         onClick={polls.toggle}
-        title="Polls"
+        title={t('controls.polls')}
         aria-pressed={polls.open}
-        aria-label={polls.unseen ? `Polls, ${polls.unseen} new` : 'Polls'}
+        aria-label={polls.unseen ? t('controls.pollsNew', { count: polls.unseen }) : t('controls.polls')}
       >
         <PollIcon />
         {polls.unseen > 0 && <span className="badge">{polls.unseen}</span>}
@@ -202,9 +205,9 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         <button
           className={`round ${breakouts.open ? 'active' : ''}`}
           onClick={breakouts.toggle}
-          title="Breakout rooms"
+          title={t('controls.breakouts')}
           aria-pressed={breakouts.open}
-          aria-label="Breakout rooms"
+          aria-label={t('controls.breakouts')}
         >
           <BreakoutIcon />
         </button>
@@ -214,18 +217,18 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
           className={`round ${recording.active ? 'recording' : ''}`}
           onClick={recording.toggle}
           disabled={recording.busy}
-          title={recording.active ? 'Stop recording' : 'Record this meeting'}
+          title={recording.active ? t('controls.stopRecording') : t('controls.record')}
           aria-pressed={recording.active}
-          aria-label={recording.active ? 'Stop recording' : 'Start recording'}
+          aria-label={recording.active ? t('controls.stopRecording') : t('controls.startRecording')}
         >
           <RecordIcon />
         </button>
       )}
-      <button className={`round ${settings ? 'active' : ''}`} onClick={() => setSettings((s) => !s)} title="Audio & video settings" aria-label="Audio and video settings">
+      <button className={`round ${settings ? 'active' : ''}`} onClick={() => setSettings((s) => !s)} title={t('settings.title')} aria-label={t('settings.title')}>
         <GearIcon />
       </button>
-      <button className="btn danger leave" onClick={() => room.disconnect()} aria-label="Leave meeting">
-        <LeaveIcon /> Leave
+      <button className="btn danger leave" onClick={() => room.disconnect()} aria-label={t('controls.leaveLabel')}>
+        <LeaveIcon /> {t('controls.leave')}
       </button>
     </footer>
   );
@@ -242,6 +245,7 @@ function DeviceSettings({
   noise: ReturnType<typeof useNoiseSuppression>;
   captions: ReturnType<typeof useCaptions>;
 }) {
+  const { t } = useTranslation();
   const mics = useMediaDeviceSelect({ kind: 'audioinput' });
   const cams = useMediaDeviceSelect({ kind: 'videoinput' });
   const speakers = useMediaDeviceSelect({ kind: 'audiooutput' });
@@ -249,35 +253,35 @@ function DeviceSettings({
   const canPickSpeaker = typeof HTMLMediaElement !== 'undefined' && 'setSinkId' in HTMLMediaElement.prototype;
 
   return (
-    <div className="settings-pop" role="dialog" aria-label="Audio and video settings">
+    <div className="settings-pop" role="dialog" aria-label={t('settings.title')}>
       <div className="settings-head">
-        <strong>Settings</strong>
+        <strong>{t('settings.heading')}</strong>
         <button className="linkish" onClick={onClose}>
-          Close
+          {t('common.close')}
         </button>
       </div>
-      <Picker label="Microphone" sel={mics} />
+      <Picker label={t('devices.microphone')} sel={mics} />
       {noise.supported && (
         <label className="device-select">
           <span>
-            Noise removal <small className="muted">{noise.busy ? '· loading…' : '· runs on your device'}</small>
+            {t('settings.noise')} <small className="muted">· {noise.busy ? t('common.loading') : t('settings.onDevice')}</small>
           </span>
           <select value={noise.mode} disabled={noise.busy} onChange={(e) => noise.choose(e.target.value as NoiseMode)}>
-            <option value="off">Off</option>
-            <option value="standard">Standard (RNNoise)</option>
-            <option value="enhanced">Enhanced (DeepFilterNet3)</option>
+            <option value="off">{t('settings.noiseOff')}</option>
+            <option value="standard">{t('settings.noiseStandard')}</option>
+            <option value="enhanced">{t('settings.noiseEnhanced')}</option>
           </select>
         </label>
       )}
       {noise.error && <p className="error">{noise.error}</p>}
-      {canPickSpeaker && <Picker label="Speaker" sel={speakers} />}
-      <Picker label="Camera" sel={cams} />
+      {canPickSpeaker && <Picker label={t('devices.speaker')} sel={speakers} />}
+      <Picker label={t('devices.camera')} sel={cams} />
       {blurSupported() && (
         <div className="bg-picker">
           <span className="bg-title">
-            Background <small className="muted">{blur.busy ? 'Loading…' : 'Runs on your device'}</small>
+            {t('settings.background')} <small className="muted">{blur.busy ? t('common.loading') : t('settings.onDeviceCap')}</small>
           </span>
-          <div className="bg-options" role="radiogroup" aria-label="Background">
+          <div className="bg-options" role="radiogroup" aria-label={t('settings.background')}>
             <button
               role="radio"
               aria-checked={blur.effect === 'none'}
@@ -285,7 +289,7 @@ function DeviceSettings({
               disabled={blur.busy}
               onClick={() => blur.choose('none')}
             >
-              None
+              {t('settings.bgNone')}
             </button>
             <button
               role="radio"
@@ -294,15 +298,15 @@ function DeviceSettings({
               disabled={blur.busy}
               onClick={() => blur.choose('blur')}
             >
-              Blur
+              {t('settings.bgBlur')}
             </button>
             {BACKGROUNDS.map((bg) => (
               <button
                 key={bg.id}
                 role="radio"
                 aria-checked={blur.effect === `image:${bg.id}`}
-                aria-label={bg.label}
-                title={bg.label}
+                aria-label={t(`backgrounds.${bg.id}`, { defaultValue: bg.label })}
+                title={t(`backgrounds.${bg.id}`, { defaultValue: bg.label })}
                 className={`bg-opt ${blur.effect === `image:${bg.id}` ? 'on' : ''}`}
                 disabled={blur.busy}
                 onClick={() => blur.choose(`image:${bg.id}`)}
@@ -313,19 +317,22 @@ function DeviceSettings({
         </div>
       )}
       {blur.error && <p className="error">{blur.error}</p>}
+      <div className="settings-section">
+        <LanguagePicker className="row-switch" />
+      </div>
       {captions.supported && (
         <div className="settings-section">
           <label className="switch row-switch">
             <span className="switch-text">
-              Caption my voice for others
-              <small className="muted">When someone turns on captions · speech-to-text runs on your device</small>
+              {t('captions.share')}
+              <small className="muted">{t('captions.shareHint')}</small>
             </span>
             <input type="checkbox" checked={captions.share} onChange={(e) => captions.setShare(e.target.checked)} />
             <span className="track" aria-hidden />
           </label>
           {captions.transcriptSize > 0 && (
             <button className="btn ghost small" onClick={captions.download}>
-              Download transcript ({captions.transcriptSize} {captions.transcriptSize === 1 ? 'line' : 'lines'})
+              {t('captions.download', { count: captions.transcriptSize })}
             </button>
           )}
         </div>

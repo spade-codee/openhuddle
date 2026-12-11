@@ -1,12 +1,15 @@
 // Pre-join screen: camera preview, mic level, device pickers and display name.
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { createLocalAudioTrack, createLocalVideoTrack, LocalAudioTrack, LocalVideoTrack, Room } from 'livekit-client';
 import { JoinChoices, colorFor, desktopLink, inDesktopApp, initials, navigate, onDesktopOS, passcodeFromUrl, prefs } from '../lib';
 import { CamIcon, CamOffIcon, Logo, MicIcon, MicOffIcon } from './Icons';
+import LanguagePicker from './LanguagePicker';
 
 type Props = { room: string; onJoin: (c: JoinChoices) => void };
 
 export default function PreJoin({ room, onJoin }: Props) {
+  const { t } = useTranslation();
   const [name, setName] = useState(prefs.get('name') || '');
   const [videoOn, setVideoOn] = useState(prefs.get('video') !== 'off');
   const [audioOn, setAudioOn] = useState(prefs.get('audio') !== 'off');
@@ -41,7 +44,7 @@ export default function PreJoin({ room, onJoin }: Props) {
         refreshDevices();
       })
       .catch((e: Error) => {
-        setMediaError(e.name === 'NotAllowedError' ? 'Camera permission was blocked. Allow it in your browser settings.' : 'Camera not available.');
+        setMediaError(e.name === 'NotAllowedError' ? t('prejoin.camBlocked') : t('prejoin.camUnavailable'));
         setVideoOn(false);
       });
     return () => {
@@ -78,7 +81,7 @@ export default function PreJoin({ room, onJoin }: Props) {
         tick();
       })
       .catch((e: Error) => {
-        setMediaError(e.name === 'NotAllowedError' ? 'Microphone permission was blocked. Allow it in your browser settings.' : 'Microphone not available.');
+        setMediaError(e.name === 'NotAllowedError' ? t('prejoin.micBlocked') : t('prejoin.micUnavailable'));
         setAudioOn(false);
       });
     return () => {
@@ -111,6 +114,7 @@ export default function PreJoin({ room, onJoin }: Props) {
         <button className="brand linkish" onClick={() => navigate('/')}>
           <Logo /> <span>OpenHuddle</span>
         </button>
+        <LanguagePicker />
       </header>
       <main className="prejoin-main">
         <section className="preview">
@@ -119,7 +123,7 @@ export default function PreJoin({ room, onJoin }: Props) {
               <video ref={videoEl} className="mirror" autoPlay playsInline muted />
             ) : (
               <div className="avatar big" style={{ background: colorFor(name || 'you') }}>
-                {initials(name || 'You')}
+                {initials(name || t('common.you'))}
               </div>
             )}
             <div className="preview-controls">
@@ -127,7 +131,7 @@ export default function PreJoin({ room, onJoin }: Props) {
                 type="button"
                 className={`round ${audioOn ? '' : 'off'}`}
                 onClick={() => setAudioOn((v) => !v)}
-                aria-label={audioOn ? 'Turn off microphone' : 'Turn on microphone'}
+                aria-label={audioOn ? t('controls.micOff') : t('controls.micOn')}
               >
                 {audioOn ? <MicIcon /> : <MicOffIcon />}
                 {audioOn && <span className="level" style={{ transform: `scaleY(${0.15 + level * 0.85})` }} />}
@@ -136,35 +140,35 @@ export default function PreJoin({ room, onJoin }: Props) {
                 type="button"
                 className={`round ${videoOn ? '' : 'off'}`}
                 onClick={() => setVideoOn((v) => !v)}
-                aria-label={videoOn ? 'Turn off camera' : 'Turn on camera'}
+                aria-label={videoOn ? t('controls.camOff') : t('controls.camOn')}
               >
                 {videoOn ? <CamIcon /> : <CamOffIcon />}
               </button>
             </div>
           </div>
           <div className="device-row">
-            <DeviceSelect label="Microphone" devices={audioDevices} value={audioId} onChange={setAudioId} />
-            <DeviceSelect label="Camera" devices={videoDevices} value={videoId} onChange={setVideoId} />
+            <DeviceSelect label={t('devices.microphone')} devices={audioDevices} value={audioId} onChange={setAudioId} />
+            <DeviceSelect label={t('devices.camera')} devices={videoDevices} value={videoId} onChange={setVideoId} />
           </div>
           {mediaError && <p className="error">{mediaError}</p>}
         </section>
 
         <form className="join-panel" onSubmit={submit}>
-          <h2>Ready to join?</h2>
+          <h2>{t('prejoin.ready')}</h2>
           <p className="muted">
-            Meeting <code>{room}</code>
+            <Trans i18nKey="common.meetingCode" values={{ room }} components={{ code: <code /> }} />
           </p>
           <label className="field">
-            <span>Your name</span>
-            <input autoFocus value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ada Lovelace" />
+            <span>{t('prejoin.yourName')}</span>
+            <input autoFocus value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder={t('prejoin.namePlaceholder')} />
           </label>
           <button className="btn primary big" type="submit" disabled={!name.trim()}>
-            Join now
+            {t('prejoin.joinNow')}
           </button>
           {!inDesktopApp && onDesktopOS && (
             <a className="desktop-link" href={desktopLink(room, passcodeFromUrl() || prefs.get(`pwd:${room}`))}>
-              Open in the desktop app
-              <small>Needs OpenHuddle for Mac, Windows or Linux</small>
+              {t('prejoin.openDesktop')}
+              <small>{t('prejoin.openDesktopHint')}</small>
             </a>
           )}
         </form>

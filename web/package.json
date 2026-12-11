@@ -17,10 +17,12 @@
     "@livekit/components-react": "^2.9.26",
     "@livekit/track-processors": "^0.9.0",
     "@sapphi-red/web-noise-suppressor": "^0.4.2",
+    "i18next": "^27.2.11",
     "livekit-client": "^2.26.2",
     "longpipe": "^0.0.29",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
