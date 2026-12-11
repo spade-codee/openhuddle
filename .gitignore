@@ -9,3 +9,4 @@ data/
 server/data/
 test-results/
 playwright-report/
+web/public/excalidraw-assets/

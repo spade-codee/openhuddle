@@ -2,7 +2,7 @@
 // - Gallery: picks the column count that makes 16:9 tiles as large as possible.
 // - Spotlight: a pinned tile, a screen share, or (in speaker view) the active speaker fills the stage;
 //   everyone else moves to a side strip. Double-click or use the pin button on any tile.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   TrackReferenceOrPlaceholder,
   VideoTrack,
@@ -74,7 +74,8 @@ function useStickySpeaker() {
   return id;
 }
 
-export default function Grid({ layout = 'gallery' }: { layout?: Layout }) {
+/** `stage`: something that takes the main view instead of a video (the shared whiteboard). */
+export default function Grid({ layout = 'gallery', stage }: { layout?: Layout; stage?: ReactNode }) {
   const tracks = useTracks(
     [
       { source: Track.Source.Camera, withPlaceholder: true },
@@ -101,6 +102,21 @@ export default function Grid({ layout = 'gallery' }: { layout?: Layout }) {
   let focus: TrackReferenceOrPlaceholder | undefined = pinnedRef ?? shares[0];
   if (!focus && layout === 'speaker' && cameras.length > 1) {
     focus = cameras.find((t) => t.participant.identity === speaker) ?? cameras.find((t) => !t.participant.isLocal);
+  }
+
+  // The whiteboard takes the main view; everyone (and any screen share) moves to the strip.
+  if (stage) {
+    const stripW = Math.min(220, Math.max(150, size.w * 0.16));
+    return (
+      <main className="grid-wrap spotlight" ref={box}>
+        <div className="spot-main">{stage}</div>
+        <div className="spot-strip" style={{ width: stripW }}>
+          {all.map((t) => (
+            <Tile key={keyOf(t)} trackRef={t} width={stripW} />
+          ))}
+        </div>
+      </main>
+    );
   }
 
   if (focus) {

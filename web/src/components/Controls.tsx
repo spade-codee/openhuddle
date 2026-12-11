@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, useRoomContext, useTrackToggle } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { BreakoutIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
+import { BreakoutIcon, PenIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
 import type { RecordingControls } from './useRecording';
 import { apiCall } from '../lib';
 import { useMeeting } from './MeetingContext';
@@ -25,9 +25,10 @@ type Props = {
   /** host/co-host in the main room only */
   breakouts: { open: boolean; toggle: () => void } | null;
   polls: { open: boolean; unseen: number; toggle: () => void };
+  whiteboard: { active: boolean; disabled: boolean; toggle: () => void };
 };
 
-export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts, polls }: Props) {
+export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts, polls, whiteboard }: Props) {
   const room = useRoomContext();
   const { token } = useMeeting();
   const { localParticipant } = useLocalParticipant();
@@ -162,6 +163,16 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
       >
         <ChatIcon />
         {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
+      </button>
+      <button
+        className={`round ${whiteboard.active ? 'active' : ''}`}
+        onClick={whiteboard.toggle}
+        disabled={whiteboard.disabled}
+        title={whiteboard.active ? 'Close whiteboard' : 'Open whiteboard'}
+        aria-pressed={whiteboard.active}
+        aria-label={whiteboard.active ? 'Close whiteboard' : 'Open whiteboard'}
+      >
+        <PenIcon />
       </button>
       <button
         className={`round ${polls.open ? 'active' : ''}`}
