@@ -1,5 +1,5 @@
 # Builds the web client and runs the app server (token API + static files).
-FROM node:22-slim AS build
+FROM node:25-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json* ./
 COPY server/package.json server/
@@ -10,7 +10,7 @@ COPY server server
 COPY web web
 RUN npm run build -w web
 
-FROM node:22-slim
+FROM node:25-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules node_modules
