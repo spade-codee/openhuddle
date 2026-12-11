@@ -1,174 +1,256 @@
-# OpenHuddle
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="OpenHuddle: video meetings that belong to you" width="100%">
+</p>
 
-An open-source, self-hosted video meeting app — a Zoom alternative you own.
-Web app + desktop app (macOS, Windows, Linux), powered by the open-source **LiveKit** SFU so calls scale like Zoom's (each person uploads once; the server forwards video to everyone).
+<p align="center">
+  <a href="https://github.com/spade-codee/openhuddle/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/spade-codee/openhuddle/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2f6bff"></a>
+  <img alt="Web + Desktop" src="https://img.shields.io/badge/platforms-web%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-3dd68c">
+  <img alt="Powered by LiveKit" src="https://img.shields.io/badge/media-LiveKit%20SFU-f5b83d">
+  <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-ff8a8d"></a>
+</p>
 
-**Features**
-- Start a meeting in one click, share the link (`https://your-server/abc-defg-hij`)
-- Join with just a name — no accounts
-- Pre-join screen: camera preview, mic level meter, camera/mic pickers
-- Gallery grid that resizes to fit everyone, active-speaker highlight, muted-mic badges
-- Mute / camera toggles (⌘/Ctrl+D, ⌘/Ctrl+E), raise hand (Alt+Y), speaker / mic / camera switching mid-call
-- Screen sharing (with tab/system audio where the browser allows) — spotlight layout with a camera strip
-- In-call chat with unread badge (messages live only for the call; nothing is stored)
-- Host controls: whoever starts the meeting is host — mute someone, mute all, remove people, lock the meeting
-- People panel with mic status and host badge
-- Co-hosts: the host can share host powers; co-hosts can't mute, remove or demote the host
-- Gallery or speaker view, pin anyone to the main view (double-click or 📌), paged gallery for big meetings
-- Cloud recording (host): one click records the whole meeting to MP4; everyone sees a REC badge and is told when it starts; host downloads from the People panel
-- Background blur and virtual backgrounds (4 built-in; add your own in `web/public/backgrounds/`). Runs on your device; the model downloads from a CDN the first time you use it
-- Schedule meetings for later: calendar invite (.ics, Google, Outlook), copyable invitation, optional passcode/waiting room set in advance, upcoming list on the home screen
-- Meeting security: waiting room (host admits/denies, admit all), passcodes (invite links carry `?pwd=`), lock
-- Raise hand (Alt+Y) with a hand queue in order raised; host can lower one or all hands
-- Emoji reactions (👍 👏 😂 😮 ❤️ 🎉) that float up over the call, plus pop-up notices for hands and joins
-- Reconnect banner, rejoin screen
-- Desktop app with server picker and locked-down camera/mic permissions
+<p align="center">
+  <b>OpenHuddle</b> is an open-source Zoom alternative you run on your own server.<br>
+  Start a meeting in one click, share the link, and keep every byte of video on infrastructure you control.
+</p>
 
-```
-openhuddle/
-├── server/    Node token API + serves the web app        (port 3000)
-├── web/       React + Vite meeting UI                     (dev port 5173)
-├── desktop/   Electron app that opens your server
-└── deploy/    Production: LiveKit + app + Caddy (HTTPS) via Docker Compose
-```
+<p align="center">
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="#-features">Features</a> ·
+  <a href="#-deploy-to-production">Deploy</a> ·
+  <a href="#-desktop-app">Desktop app</a> ·
+  <a href="#-how-it-works">How it works</a> ·
+  <a href="#-roadmap">Roadmap</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/meeting-screen-share.png" alt="An OpenHuddle meeting: a shared roadmap slide, a strip of participants with one raised hand, floating emoji reactions, a REC badge and the in-call chat" width="100%">
+</p>
 
 ---
 
-## Step 1 — Install the tools (once, on your Mac)
+## ✨ Features
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🎥 Meetings
+- **One-click meetings** with easy-to-read links (`/abc-defg-hij`), **no accounts**
+- **Pre-join check**: camera preview, mic level meter, device pickers
+- **Gallery or speaker view**, **pin** anyone, paged gallery for big calls
+- **Screen sharing** with a spotlight layout (tab or system audio where supported)
+- **In-call chat** with unread badge. Messages are never stored
+- **Raise hand** (Alt+Y) with a queue in the order hands went up
+- **Emoji reactions** 👍 👏 😂 😮 ❤️ 🎉 that float over the call
+- **Background blur and virtual backgrounds**, processed on your device
+- Keyboard shortcuts: ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
+
+</td>
+<td width="50%" valign="top">
+
+### 🛡️ Host & security
+- **Host controls**: mute one or all, remove, lower hands
+- **Co-hosts** who share host powers (but can't touch the host)
+- **Waiting room** with Admit, Deny and Admit all
+- **Passcodes**. Invite links can carry them (`?pwd=`)
+- **Lock meeting**, so no one new can join
+- **Cloud recording** to MP4 with a visible **REC** badge for everyone and signed, expiring download links
+- **Schedule for later** with **.ics / Google / Outlook** invites, and security applied before anyone arrives
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🖥️ Desktop app (macOS · Windows · Linux)
+- **`openhuddle://` links** open meetings straight in the app
+- **Screen & window picker** with live thumbnails
+- Camera, mic and screen access limited to *your* server
+
+</td>
+<td valign="top">
+
+### 🧰 Built for self-hosting
+- **One `docker compose up`**: LiveKit + app + automatic HTTPS (Caddy)
+- **Optional recording profile** (LiveKit Egress)
+- Stateless by design. Small JSON file for scheduled meetings
+- 40+ automated tests and CI on every pull request
+
+</td>
+</tr>
+</table>
+
+## 📸 Screenshots
+
+| | |
+|---|---|
+| <img src="docs/screenshots/meeting-host-controls.png" alt="Gallery view with the host's People panel: lock, waiting room, passcode, waiting queue, co-host badge"> | <img src="docs/screenshots/home.png" alt="Home screen with New meeting, Schedule, Join and an Upcoming meetings list"> |
+| **Host controls**: waiting room queue, passcode, co-hosts | **Home**: new meeting, schedule, upcoming |
+| <img src="docs/screenshots/pre-join.png" alt="Pre-join screen with name, mic and camera toggles and device pickers"> | <img src="docs/screenshots/schedule-invite.png" alt="Meeting scheduled card with invitation text and Google, Outlook and .ics calendar links"> |
+| **Pre-join**: check your mic and camera first | **Schedule**: invitation + calendar links |
+| <img src="docs/screenshots/waiting-room.png" alt="Waiting for the host to let you in"> | <img src="docs/screenshots/desktop-screen-picker.png" alt="Desktop app screen and window picker with thumbnails"> |
+| **Waiting room**: guests join when admitted | **Desktop**: pick a screen or a single window |
+
+<sub>In-call screenshots use sample participants; everything else is the running app.</sub>
+
+## 🚀 Quick start
+
+You need **Node.js 20+** and the **LiveKit server** (open source, Apache 2.0).
 
 ```bash
-# Node.js 20+ (check with: node -v)
-brew install node
+# macOS (Linux: see https://docs.livekit.io/home/self-hosting/local/)
+brew install node livekit
 
-# LiveKit media server (open source, Apache 2.0)
-brew install livekit
-```
-
-## Step 2 — Install the project
-
-```bash
-cd openhuddle
+git clone https://github.com/spade-codee/openhuddle && cd openhuddle
 cp .env.example .env
 npm install
 ```
 
-## Step 3 — Run it locally (3 terminals)
+Run three terminals:
 
 ```bash
-# Terminal 1: media server (dev mode uses key "devkey" / secret "secret")
-livekit-server --dev --bind 0.0.0.0
-
-# Terminal 2: app server (token API + host controls)
-npm run dev:server
-
-# Terminal 3: web UI with hot reload
-npm run dev:web
+livekit-server --dev --bind 0.0.0.0   # 1 · media server (dev keys: devkey / secret)
+npm run dev:server                    # 2 · app server on :3000
+npm run dev:web                       # 3 · web UI on :5173 with hot reload
 ```
 
-Open **http://localhost:5173**, click **New meeting**, then open the same link in a second browser tab (or a different browser) to see two people in the call.
+Open **http://localhost:5173**, click **New meeting**, and open the same link in a second browser to see yourself twice.
 
-**Test with your phone or another laptop on the same Wi-Fi:** find your Mac's IP (`ipconfig getifaddr en0`), then open `http://<that-ip>:5173`. Note: browsers only allow camera access on `localhost` or `https://`, so for other devices use the production setup (Step 6) or a tunnel.
+> Browsers only allow cameras on `localhost` or `https://`. To test from a phone or another computer, use the production setup below or a tunnel.
 
-## Step 4 — Run the desktop app
+## 🌍 Deploy to production
 
-```bash
-npm run build          # builds the web UI so the server (port 3000) can serve it
-npm start              # app server on http://localhost:3000   (keep LiveKit running too)
-npm run desktop        # opens the OpenHuddle desktop window
-```
+A small Linux VPS (2 vCPU / 4 GB) and a domain are enough for most teams.
 
-The desktop app opens `http://localhost:3000` by default. Change it anytime with **File → Change Server…** (e.g. to `meet.yourdomain.com`).
-
-Desktop extras:
-- **Meeting links open in the app:** `openhuddle://join/<code>?server=<your server>&pwd=<passcode>`. The pre-join page in a browser shows **Open in the desktop app**. If a link points to a different server, the app asks before switching.
-- **Screen picker** with thumbnails for whole screens or single windows (macOS 15+ uses Apple's own picker). On Windows you can also share computer sound.
-- Camera, mic and screen access are only granted to your configured server.
-
-## Step 5 — Build installable desktop apps
-
-```bash
-npm run desktop:dist -- --mac      # → desktop/dist/OpenHuddle-0.1.0-arm64.dmg
-npm run desktop:dist -- --win      # → desktop/dist/OpenHuddle Setup 0.1.0.exe
-npm run desktop:dist -- --linux    # → desktop/dist/OpenHuddle-0.1.0.AppImage
-```
-
-macOS builds are unsigned until you add an Apple Developer ID (set `CSC_LINK`/`CSC_KEY_PASSWORD` and `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` for notarization). Unsigned: right-click the app → **Open** the first time.
-
-## Step 6 — Put it on the internet (production)
-
-You need a Linux VPS (2 vCPU / 4 GB is plenty to start; Hetzner, DigitalOcean, etc.) and a domain.
-
-1. **DNS:** create two A records pointing at the server's IP:
-   `meet.yourdomain.com` and `livekit.yourdomain.com`
-2. **Firewall:** open TCP `80, 443, 7881` and UDP `50000–60000`.
-3. **On the server:**
+1. **DNS**: point two A records at the server: `meet.example.com` and `livekit.example.com`
+2. **Firewall**: open TCP `80, 443, 7881` and UDP `50000–60000`
+3. **Configure** on the server:
    ```bash
-   git clone <your repo> openhuddle && cd openhuddle   # or upload this folder
+   git clone https://github.com/spade-codee/openhuddle && cd openhuddle
    cp .env.example .env
+   # set LIVEKIT_API_KEY, LIVEKIT_API_SECRET (openssl rand -base64 32), APP_DOMAIN, LIVEKIT_DOMAIN
    ```
-   Edit `.env`:
-   ```bash
-   LIVEKIT_API_KEY=APIxxxxxxxx                    # any string
-   LIVEKIT_API_SECRET=$(openssl rand -base64 32)  # paste a long random secret
-   APP_DOMAIN=meet.yourdomain.com
-   LIVEKIT_DOMAIN=livekit.yourdomain.com
-   ```
-4. **Start everything:**
+4. **Start**:
    ```bash
    docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
    ```
-5. Open `https://meet.yourdomain.com`. Caddy fetches HTTPS certificates automatically.
-6. Point the desktop app at it: **File → Change Server… → meet.yourdomain.com**.
+5. Open `https://meet.example.com`. Caddy fetches HTTPS certificates automatically.
 
-**Optional: cloud recording.** Recording uses LiveKit Egress, which runs a headless browser per recording (allow about 2 CPU and 2 GB RAM extra while a meeting records).
+**Optional: cloud recording** (LiveKit Egress; allow ~2 CPU / 2 GB extra while recording):
 ```bash
-# in .env
-RECORDINGS_DIR=/recordings
-# then
+# .env → RECORDINGS_DIR=/recordings
 docker compose -f deploy/docker-compose.yml --env-file .env --profile recording up -d --build
 ```
-MP4s land in `deploy/recordings/` on the server. Hosts download them from **People → Recordings** in the meeting, via 15-minute signed links.
+Recordings land in `deploy/recordings/`. Hosts download them from **People → Recordings**.
 
-Logs: `docker compose -f deploy/docker-compose.yml logs -f`
+<details>
+<summary><b>⚙️ Configuration reference</b></summary>
 
-## Tests
+| Variable | Default | What it does |
+|---|---|---|
+| `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | `devkey` / `secret` | Shared with LiveKit. Signs tokens, host keys and download links. **Required in production.** |
+| `LIVEKIT_PUBLIC_URL` | `ws://<page host>:7880` | LiveKit URL browsers connect to (`wss://livekit.example.com`) |
+| `LIVEKIT_API_URL` | `http://127.0.0.1:7880` | LiveKit URL the app server calls for host controls |
+| `DATA_DIR` | *(memory only)* | Where scheduled meetings' passcode/waiting-room settings are saved |
+| `RECORDINGS_DIR` | *(recording off)* | Folder Egress writes MP4s to, as seen by the app server |
+| `EGRESS_OUT_DIR` | `/out` | The same folder as seen by the Egress container |
+| `PORT` | `3000` | App server port |
+| `APP_DOMAIN` / `LIVEKIT_DOMAIN` | | Used by Caddy in `deploy/` |
+
+</details>
+
+## 🖥️ Desktop app
 
 ```bash
-npm test -w server     # token, host-control, waiting-room API tests (no LiveKit needed)
-npm test -w desktop    # deep-link / server-address parsing
-npm test -w web        # calendar invite (.ics / Google / Outlook) builders
+npm run build && npm start   # serve the built web app on :3000
+npm run desktop              # open the desktop app
 ```
 
-## How it works
+Change servers with **File → Change Server…**. Build installers:
+
+```bash
+npm run desktop:dist -- --mac     # .dmg
+npm run desktop:dist -- --win     # .exe (NSIS)
+npm run desktop:dist -- --linux   # .AppImage
+```
+
+macOS builds are unsigned until you add a Developer ID (`CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`). For an unsigned build, right-click → **Open** the first time.
+
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+  subgraph You["People in the meeting"]
+    B1["Browser"]
+    D1["Desktop app"]
+  end
+  B1 & D1 -- "HTTPS: tokens, host actions,<br/>waiting room, schedule" --> APP["OpenHuddle server<br/>(Node · Express)"]
+  B1 & D1 == "WebRTC media (UDP)" ==> LK["LiveKit SFU"]
+  APP -- "RoomService / Egress API" --> LK
+  LK -. "records (optional)" .-> EG["LiveKit Egress → MP4"]
+  CADDY["Caddy (HTTPS)"] --- APP
+  CADDY --- LK
+```
+
+- **SFU, not peer-to-peer.** Each person uploads once and LiveKit forwards to everyone, with simulcast and adaptive streams so each viewer only downloads the size their tile needs.
+- **Who is host?** *New meeting* returns a host key (HMAC of the meeting code with your API secret), saved in that browser. Joining with it puts `{"host": true}` in your LiveKit token's metadata, which participants can't edit. Every host action goes through the app server, which verifies that token first.
+- **Waiting room**: each waiting guest holds a random 128-bit ticket. When the host admits them, the ticket becomes a one-time token.
+- **Nothing to leak.** No accounts, no chat history, no analytics. Rooms disappear when the last person leaves.
+
+<details>
+<summary><b>📁 Project layout</b></summary>
 
 ```
-Browser / Desktop app ──HTTPS──► app server  (/api/token signs a LiveKit JWT for room + name)
-        │
-        └──WebRTC (UDP)──► LiveKit SFU ──► forwards each person's video/audio to the others
+openhuddle/
+├── server/     Node + Express: tokens, host API, waiting room, scheduling, recordings
+├── web/        React + Vite meeting UI (LiveKit components)
+├── desktop/    Electron app: deep links, screen picker, locked-down permissions
+├── deploy/     Docker Compose: LiveKit, app, Caddy, Redis, optional Egress
+└── docs/       Screenshots and brand assets
 ```
-- Simulcast + adaptive streaming: each viewer only receives the resolution its tile needs.
-- **Who is host?** "New meeting" returns a host key (an HMAC of the room code, signed with your API secret) that's saved in that browser. Joining with it puts `{"host": true}` in your LiveKit token metadata, which participants can't change. Host actions go through the app server, which checks that token before calling LiveKit.
-- **Waiting room & passcode** state lives in memory on the app server (one server is plenty for most teams). Each waiting guest holds a random ticket and polls it; the host's admit turns that ticket into a one-time token.
-- The server never stores meetings; rooms are created when the first person joins and disappear 5 min after the last one leaves.
+</details>
 
-## Troubleshooting
+## ✅ Tests
+
+```bash
+npm test --workspaces   # everything
+npm test -w server      # tokens, host controls, co-hosts, waiting room, scheduling, recording (no LiveKit needed)
+npm test -w web         # calendar invites (.ics / Google / Outlook)
+npm test -w desktop     # deep-link and server-address parsing
+```
+
+CI runs the build, all unit tests and an API smoke test on every pull request.
+
+## 🛠️ Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Host buttons say "Host controls need LIVEKIT_API_URL" or fail | The app server can't reach LiveKit's API. Locally it uses `http://127.0.0.1:7880`; set `LIVEKIT_API_URL` if LiveKit runs elsewhere. |
-| "Couldn't connect to the media server" | LiveKit isn't running, or `LIVEKIT_PUBLIC_URL` is wrong. Locally, run `livekit-server --dev --bind 0.0.0.0`. |
-| Connected but no video between people on different networks | UDP 50000–60000 / TCP 7881 blocked by the firewall. |
-| Camera works on localhost but not on another device | Browsers require HTTPS outside localhost — use the production setup. |
-| Screen share fails in the desktop app (macOS) | System Settings → Privacy & Security → Screen & System Audio Recording → enable OpenHuddle, then restart the app. |
-| Desktop app camera prompt never appears (macOS) | System Settings → Privacy & Security → Camera/Microphone → enable OpenHuddle. |
+| "Couldn't connect to the media server" | LiveKit isn't running, or `LIVEKIT_PUBLIC_URL` is wrong |
+| Connected, but no video across networks | Open UDP 50000–60000 and TCP 7881 |
+| Host buttons fail | The app server can't reach LiveKit's API: check `LIVEKIT_API_URL` |
+| Camera works on localhost only | Browsers need HTTPS elsewhere: use the production setup |
+| Desktop screen share fails (macOS) | System Settings → Privacy & Security → Screen & System Audio Recording → enable OpenHuddle, then restart it |
 
-## Roadmap (next steps)
+## 🗺️ Roadmap
 
-1. Breakout rooms
-2. Accounts (sync scheduled meetings across devices), email invites
-3. Upload-your-own backgrounds, noise suppression, recording to S3
-4. Mobile apps (React Native, LiveKit SDK)
+- [x] Screen sharing, chat, reactions, raise hand
+- [x] Host controls, co-hosts, waiting room, passcodes, lock
+- [x] Speaker view, pinning, blur and virtual backgrounds
+- [x] Cloud recording, scheduling with calendar invites
+- [x] Desktop app with deep links and screen picker
+- [ ] Breakout rooms
+- [ ] Live captions & transcripts
+- [ ] Accounts and email invites
+- [ ] Mobile apps (iOS / Android)
 
-## License
+Have an idea? [Open an issue](https://github.com/spade-codee/openhuddle/issues/new/choose).
 
-MIT. LiveKit is Apache 2.0.
+## 🤝 Contributing
+
+Contributions are very welcome. Read **[CONTRIBUTING.md](CONTRIBUTING.md)** to get set up, and please follow our **[Code of Conduct](CODE_OF_CONDUCT.md)**. Found a security issue? See **[SECURITY.md](SECURITY.md)**.
+
+## 📄 License
+
+[MIT](LICENSE) © OpenHuddle contributors. LiveKit is licensed under Apache 2.0.
