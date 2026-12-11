@@ -373,5 +373,27 @@
   "pwa": {
     "install": "Instalar app",
     "iosHint": "Para instalar: toque no botão Compartilhar no Safari e depois em “Adicionar à Tela de Início”."
+  },
+  "notes": {
+    "title": "Notas com IA",
+    "fileTitle": "Notas da reunião · {{room}}",
+    "footer": "Escrito por {{model}} a partir das legendas ao vivo. Revise antes de compartilhar.",
+    "howItWorks": "As notas com IA são escritas a partir das legendas ao vivo: um resumo, decisões, tarefas e perguntas em aberto. Ative as legendas e elas serão coletadas de todos que falarem.",
+    "waitingForSpeech": "As legendas estão ativadas. As notas poderão ser escritas assim que alguém falar.",
+    "writing": "Escrevendo notas… {{s}} s",
+    "generate": "Escrever notas",
+    "regenerate": "Reescrever com o mais recente",
+    "lines_one": "{{count}} linha de legenda até agora",
+    "lines_many": "{{count}} linhas de legenda até agora",
+    "lines_other": "{{count}} linhas de legenda até agora",
+    "meta_one": "Por {{model}} às {{time}} a partir de {{count}} linha. Revise antes de compartilhar.",
+    "meta_many": "Por {{model}} às {{time}} a partir de {{count}} linhas. Revise antes de compartilhar.",
+    "meta_other": "Por {{model}} às {{time}} a partir de {{count}} linhas. Revise antes de compartilhar.",
+    "copy": "Copiar",
+    "copied": "Copiado para a área de transferência.",
+    "download": "Baixar .md",
+    "postToChat": "Publicar no chat",
+    "posted": "Publicado no chat.",
+    "privacy": "A transcrição é enviada somente ao modelo de IA configurado neste servidor, e nada é armazenado."
   }
 }

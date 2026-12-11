@@ -5,6 +5,7 @@ All notable changes to this project are documented here. This project follows [S
 ## [Unreleased]
 
 ### Added
+- AI meeting notes from the live captions using your own OpenAI-compatible model (Ollama, LM Studio, vLLM or hosted); optional Ollama service in Docker Compose (`--profile ai`)
 - Chat: private messages (from the recipient picker or the People panel), file and image sharing (drag and drop, paste, up to 25 MB, sent through the call and never stored), clickable links
 
 ## [0.1.0] - 2026-12-11

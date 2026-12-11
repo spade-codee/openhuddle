@@ -51,6 +51,7 @@
 - **Background blur and virtual backgrounds**, processed on your device
 - **Background noise removal** on your device: *Standard* (RNNoise, self-hosted) or *Enhanced* ([DeepFilterNet3](https://github.com/Rikorose/DeepFilterNet) via [longpipe](https://github.com/sb2702/longpipe)) for keyboards, fans and chatter
 - **Live captions and transcripts**: each person's speech is turned into text by [Whisper](https://github.com/openai/whisper) on their own device ([transformers.js](https://github.com/huggingface/transformers.js), WebGPU or WebAssembly), so no audio goes to a cloud service. Download the transcript as a text file
+- **AI meeting notes with your own model**: summary, decisions, action items and open questions from the captions, written by *your* Ollama or any OpenAI-compatible model. Copy, download as Markdown, or post in chat. Nothing is stored
 - **Speaks your language**: English, Français, Español, Português and Deutsch, picked from your browser and switchable anytime ([help translate](CONTRIBUTING.md#translating))
 - Keyboard shortcuts: ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
 
@@ -178,6 +179,9 @@ Recordings land in `deploy/recordings/`. Hosts download them from **People → R
 | `RECORDINGS_DIR` | *(recording off)* | Folder Egress writes MP4s to, as seen by the app server |
 | `EGRESS_OUT_DIR` | `/out` | The same folder as seen by the Egress container |
 | `PORT` | `3000` | App server port |
+| `AI_BASE_URL` | *(off)* | Turns on **AI meeting notes**. Any OpenAI-compatible chat API: Ollama (`http://127.0.0.1:11434/v1`), LM Studio, vLLM, llama.cpp, or a hosted provider |
+| `AI_MODEL` | `llama3.1:8b` | Model name to ask for |
+| `AI_API_KEY` | *(none)* | Only needed for hosted providers |
 | `RATE_LIMIT` | *(on)* | Per-IP limits on joining (30/min), creating rooms (20/min) and waiting-room polling (90/min). Set to `off` if your own gateway already limits |
 | `TRUST_PROXY` | `loopback, linklocal, uniquelocal` | Which proxies' `X-Forwarded-For` to trust for the client IP ([Express syntax](https://expressjs.com/en/guide/behind-proxies.html)). The default fits Docker + Caddy |
 | `FRAME_ANCESTORS` | `'self'` | Who may embed OpenHuddle in an iframe (CSP `frame-ancestors`), e.g. `'self' https://intranet.example.com` |

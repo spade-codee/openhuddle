@@ -373,5 +373,27 @@
   "pwa": {
     "install": "Installer l'app",
     "iosHint": "Pour installer : touchez le bouton Partager dans Safari, puis « Sur l'écran d'accueil »."
+  },
+  "notes": {
+    "title": "Notes IA",
+    "fileTitle": "Notes de réunion · {{room}}",
+    "footer": "Rédigé par {{model}} à partir des sous-titres en direct. À vérifier avant de partager.",
+    "howItWorks": "Les notes IA sont rédigées à partir des sous-titres en direct : un résumé, les décisions, les actions et les questions ouvertes. Activez les sous-titres pour qu'ils soient collectés auprès de chaque intervenant.",
+    "waitingForSpeech": "Les sous-titres sont activés. Les notes pourront être rédigées dès que des participants auront parlé.",
+    "writing": "Rédaction des notes… {{s}} s",
+    "generate": "Rédiger les notes",
+    "regenerate": "Réécrire avec la suite",
+    "lines_one": "{{count}} ligne de sous-titres pour l'instant",
+    "lines_many": "{{count}} lignes de sous-titres pour l'instant",
+    "lines_other": "{{count}} lignes de sous-titres pour l'instant",
+    "meta_one": "Par {{model}} à {{time}} à partir de {{count}} ligne. À vérifier avant de partager.",
+    "meta_many": "Par {{model}} à {{time}} à partir de {{count}} lignes. À vérifier avant de partager.",
+    "meta_other": "Par {{model}} à {{time}} à partir de {{count}} lignes. À vérifier avant de partager.",
+    "copy": "Copier",
+    "copied": "Copié dans le presse-papiers.",
+    "download": "Télécharger .md",
+    "postToChat": "Publier dans la discussion",
+    "posted": "Publié dans la discussion.",
+    "privacy": "La transcription est envoyée uniquement au modèle d'IA configuré sur ce serveur, et rien n'est conservé."
   }
 }

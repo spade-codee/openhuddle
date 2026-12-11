@@ -373,5 +373,27 @@
   "pwa": {
     "install": "Instalar app",
     "iosHint": "Para instalar: toca el botón Compartir en Safari y luego «Añadir a pantalla de inicio»."
+  },
+  "notes": {
+    "title": "Notas con IA",
+    "fileTitle": "Notas de la reunión · {{room}}",
+    "footer": "Escrito por {{model}} a partir de los subtítulos en directo. Revísalo antes de compartirlo.",
+    "howItWorks": "Las notas con IA se escriben a partir de los subtítulos en directo: un resumen, decisiones, tareas y preguntas abiertas. Activa los subtítulos y se recogerán de todas las personas que hablen.",
+    "waitingForSpeech": "Los subtítulos están activados. Podrás escribir notas cuando alguien haya hablado.",
+    "writing": "Escribiendo notas… {{s}} s",
+    "generate": "Escribir notas",
+    "regenerate": "Reescribir con lo último",
+    "lines_one": "{{count}} línea de subtítulos hasta ahora",
+    "lines_many": "{{count}} líneas de subtítulos hasta ahora",
+    "lines_other": "{{count}} líneas de subtítulos hasta ahora",
+    "meta_one": "Por {{model}} a las {{time}} a partir de {{count}} línea. Revísalo antes de compartirlo.",
+    "meta_many": "Por {{model}} a las {{time}} a partir de {{count}} líneas. Revísalo antes de compartirlo.",
+    "meta_other": "Por {{model}} a las {{time}} a partir de {{count}} líneas. Revísalo antes de compartirlo.",
+    "copy": "Copiar",
+    "copied": "Copiado al portapapeles.",
+    "download": "Descargar .md",
+    "postToChat": "Publicar en el chat",
+    "posted": "Publicado en el chat.",
+    "privacy": "La transcripción solo se envía al modelo de IA configurado en este servidor y no se guarda nada."
   }
 }

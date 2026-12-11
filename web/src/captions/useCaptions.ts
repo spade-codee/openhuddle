@@ -203,6 +203,8 @@ export function useCaptions(roomName: string, notify?: (text: string, ms?: numbe
     setShare,
     transcriptSize,
     download,
+    /** A copy of the transcript so far (for AI notes). */
+    transcriptLines: () => transcript.current.slice(),
     micOff: !isMicrophoneEnabled,
   };
 }
