@@ -1,4 +1,5 @@
 // Pre-join screen: camera preview, mic level, device pickers and display name.
+import { keyFor } from '../e2ee';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { createLocalAudioTrack, createLocalVideoTrack, LocalAudioTrack, LocalVideoTrack, Room } from 'livekit-client';
@@ -166,7 +167,7 @@ export default function PreJoin({ room, onJoin }: Props) {
             {t('prejoin.joinNow')}
           </button>
           {!inDesktopApp && onDesktopOS && (
-            <a className="desktop-link" href={desktopLink(room, passcodeFromUrl() || prefs.get(`pwd:${room}`))}>
+            <a className="desktop-link" href={desktopLink(room, passcodeFromUrl() || prefs.get(`pwd:${room}`), keyFor(room))}>
               {t('prejoin.openDesktop')}
               <small>{t('prejoin.openDesktopHint')}</small>
             </a>

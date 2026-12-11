@@ -5,6 +5,7 @@ All notable changes to this project are documented here. This project follows [S
 ## [Unreleased]
 
 ### Added
+- End-to-end encryption (LiveKit E2EE): tick it on Home or when scheduling; the key lives only in the invite link's #fragment; audio, video, chat and captions are encrypted; people without the key are asked for the full link; recording is disabled; desktop deep links carry the key
 - Host tools: spotlight someone for everyone (their screen share if they're sharing), ask someone to unmute (they decide), talk-time stats per person
 - AI meeting notes from the live captions using your own OpenAI-compatible model (Ollama, LM Studio, vLLM or hosted); optional Ollama service in Docker Compose (`--profile ai`)
 - Chat: private messages (from the recipient picker or the People panel), file and image sharing (drag and drop, paste, up to 25 MB, sent through the call and never stored), clickable links

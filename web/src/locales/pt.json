@@ -394,7 +394,8 @@
     "download": "Baixar .md",
     "postToChat": "Publicar no chat",
     "posted": "Publicado no chat.",
-    "privacy": "A transcrição é enviada somente ao modelo de IA configurado neste servidor, e nada é armazenado."
+    "privacy": "A transcrição é enviada somente ao modelo de IA configurado neste servidor, e nada é armazenado.",
+    "privacyE2ee": "🔒 Esta reunião tem criptografia de ponta a ponta. Escrever notas envia o texto das legendas ao modelo de IA deste servidor, fora da criptografia. Faça isso só se todos concordarem."
   },
   "spotlight": {
     "set": "Destacar",
@@ -416,5 +417,19 @@
     "title": "Tempo de fala",
     "hint": "medido neste dispositivo desde que você entrou",
     "empty": "Ninguém falou ainda."
+  },
+  "e2ee": {
+    "option": "Criptografia de ponta a ponta",
+    "optionHint": "(só quem tem o link completo vê e ouve; sem gravação)",
+    "badge": "Criptografada",
+    "badgeTitle": "Criptografia de ponta a ponta: áudio, vídeo, chat e legendas só podem ser descriptografados por quem tem a chave do link. O servidor não consegue ver nem ouvir a reunião.",
+    "needKeyTitle": "Esta reunião tem criptografia de ponta a ponta",
+    "needKey": "Para entrar, você precisa do link de convite completo, incluindo a parte depois do #. Peça ao anfitrião para enviá-lo de novo e cole aqui.",
+    "linkOrKey": "Link de convite ou chave",
+    "badKey": "Esse link não contém uma chave. Cole o link de convite completo.",
+    "unsupportedTitle": "Não é possível entrar em uma reunião criptografada neste navegador",
+    "unsupported": "Este navegador não oferece suporte a chamadas com criptografia de ponta a ponta. Tente uma versão recente do Chrome, Edge, Firefox ou Safari.",
+    "settingUp": "Configurando a criptografia…",
+    "decryptError": "🔒 Não foi possível descriptografar o áudio ou o vídeo de {{name}}. A pessoa pode ter entrado com outro link."
   }
 }

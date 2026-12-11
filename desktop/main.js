@@ -92,7 +92,7 @@ async function handleDeepLink(raw) {
     if (response !== 0) return;
     writeSettings({ ...readSettings(), serverUrl: link.server });
   }
-  await openServer(`/${link.room}${link.pwd ? `?pwd=${encodeURIComponent(link.pwd)}` : ''}`);
+  await openServer(`/${link.room}${link.pwd ? `?pwd=${encodeURIComponent(link.pwd)}` : ''}${link.key ? `#key=${link.key}` : ''}`);
 }
 
 // ---- screen/window picker ----

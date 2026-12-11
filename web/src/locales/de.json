@@ -383,7 +383,8 @@
     "download": ".md herunterladen",
     "postToChat": "Im Chat posten",
     "posted": "Im Chat gepostet.",
-    "privacy": "Das Transkript wird nur an das auf diesem Server eingerichtete KI-Modell gesendet, und nichts wird gespeichert."
+    "privacy": "Das Transkript wird nur an das auf diesem Server eingerichtete KI-Modell gesendet, und nichts wird gespeichert.",
+    "privacyE2ee": "🔒 Dieses Meeting ist Ende-zu-Ende-verschlüsselt. Beim Schreiben von Notizen wird der Untertiteltext an das KI-Modell dieses Servers gesendet, außerhalb der Verschlüsselung. Tu das nur, wenn alle einverstanden sind."
   },
   "spotlight": {
     "set": "Hervorheben",
@@ -405,5 +406,19 @@
     "title": "Redezeit",
     "hint": "auf diesem Gerät gemessen, seit du beigetreten bist",
     "empty": "Bisher hat niemand gesprochen."
+  },
+  "e2ee": {
+    "option": "Ende-zu-Ende-verschlüsselt",
+    "optionHint": "(nur wer den vollständigen Link hat, sieht und hört mit; keine Aufnahme)",
+    "badge": "Verschlüsselt",
+    "badgeTitle": "Ende-zu-Ende-verschlüsselt: Audio, Video, Chat und Untertitel können nur Personen mit dem Schlüssel aus dem Link entschlüsseln. Der Server kann das Meeting weder sehen noch hören.",
+    "needKeyTitle": "Dieses Meeting ist Ende-zu-Ende-verschlüsselt",
+    "needKey": "Zum Beitreten brauchst du den vollständigen Einladungslink, einschließlich des Teils nach #. Bitte den Host, ihn erneut zu senden, und füge ihn hier ein.",
+    "linkOrKey": "Einladungslink oder Schlüssel",
+    "badKey": "Dieser Link enthält keinen Schlüssel. Füge den vollständigen Einladungslink ein.",
+    "unsupportedTitle": "Verschlüsselte Meetings sind in diesem Browser nicht möglich",
+    "unsupported": "Dieser Browser unterstützt keine Ende-zu-Ende-verschlüsselten Anrufe. Versuche eine aktuelle Version von Chrome, Edge, Firefox oder Safari.",
+    "settingUp": "Verschlüsselung wird eingerichtet…",
+    "decryptError": "🔒 Audio oder Video von {{name}} konnte nicht entschlüsselt werden. Die Person ist vielleicht über einen anderen Link beigetreten."
   }
 }

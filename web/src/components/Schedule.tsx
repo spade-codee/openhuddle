@@ -1,11 +1,12 @@
 // Schedule a meeting for later: creates the meeting now, pre-sets its security on the server,
 // and hands back a calendar invite. Scheduled meetings are remembered on this device.
+import { e2eeSupported, generateKey, rememberKey } from '../e2ee';
 import { useTranslation } from 'react-i18next';
 import { FormEvent, useMemo, useState } from 'react';
 import { MeetingInvite, downloadIcs, googleCalendarUrl, inviteText, outlookCalendarUrl } from '../calendar';
 import { createRoomCode, meetingLink, navigate, prefs } from '../lib';
 
-export type Scheduled = { room: string; title: string; startsAt: number; minutes: number; passcode: string | null };
+export type Scheduled = { room: string; title: string; startsAt: number; minutes: number; passcode: string | null; /** e2ee key, kept on the host's device */ key?: string | null };
 
 export function loadScheduled(): Scheduled[] {
   try {
@@ -43,7 +44,7 @@ export function toInvite(m: Scheduled): MeetingInvite {
     title: m.title,
     start: new Date(m.startsAt),
     minutes: m.minutes,
-    link: meetingLink(m.room, m.passcode),
+    link: meetingLink(m.room, m.passcode, m.key),
     room: m.room,
     passcode: m.passcode,
     host: prefs.get('name') || undefined,
@@ -59,6 +60,7 @@ export default function Schedule({ onDone }: { onDone: () => void }) {
   const [minutes, setMinutes] = useState(30);
   const [usePasscode, setUsePasscode] = useState(true);
   const [waitingRoom, setWaitingRoom] = useState(false);
+  const [encrypted, setEncrypted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [made, setMade] = useState<Scheduled | null>(null);
@@ -71,16 +73,18 @@ export default function Schedule({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setError('');
     try {
-      const room = await createRoomCode(); // also remembers the host key on this device
+      const room = await createRoomCode({ e2ee: encrypted }); // also remembers the host key on this device
+      const key = encrypted ? generateKey() : null;
       const passcode = usePasscode ? randomPasscode() : null;
       const res = await fetch('/api/schedule', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ room, hostKey: prefs.get(`host:${room}`), startsAt: start.getTime(), passcode, waitingRoom }),
+        body: JSON.stringify({ room, hostKey: prefs.get(`host:${room}`), startsAt: start.getTime(), passcode, waitingRoom, e2ee: encrypted }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || t('schedule.failed'));
-      const m: Scheduled = { room, title: title.trim() || t('schedule.defaultTitle'), startsAt: start.getTime(), minutes, passcode };
+      const m: Scheduled = { room, title: title.trim() || t('schedule.defaultTitle'), startsAt: start.getTime(), minutes, passcode, key };
+      if (key) rememberKey(room, key);
       saveScheduled([...loadScheduled(), m]);
       if (passcode) prefs.set(`pwd:${room}`, passcode);
       setMade(m);
@@ -128,6 +132,12 @@ export default function Schedule({ onDone }: { onDone: () => void }) {
         <input type="checkbox" checked={waitingRoom} onChange={(e) => setWaitingRoom(e.target.checked)} />
         {t('schedule.waitingRoom')} <small className="muted">{t('schedule.waitingRoomHint')}</small>
       </label>
+      {e2eeSupported() && (
+        <label className="check">
+          <input type="checkbox" checked={encrypted} onChange={(e) => setEncrypted(e.target.checked)} />
+          🔒 {t('e2ee.option')} <small className="muted">{t('e2ee.optionHint')}</small>
+        </label>
+      )}
       <p className="muted small">
         {t('schedule.tzNote', { tz: Intl.DateTimeFormat().resolvedOptions().timeZone })}
       </p>
@@ -182,7 +192,7 @@ export function InviteCard({ meeting, onDone }: { meeting: Scheduled; onDone: ()
         </button>
       </div>
       <div className="row left">
-        <button className="btn ghost" onClick={() => navigate(`/${meeting.room}`)}>
+        <button className="btn ghost" onClick={() => navigate(`/${meeting.room}${meeting.key ? `#key=${meeting.key}` : ''}`)}>
           {t('schedule.startNow')}
         </button>
         <button className="linkish" onClick={onDone}>

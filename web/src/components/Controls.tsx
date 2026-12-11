@@ -37,7 +37,7 @@ type Props = {
 export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts, polls, whiteboard, captions, notes }: Props) {
   const { t } = useTranslation();
   const room = useRoomContext();
-  const { token, isHost: isOwner } = useMeeting();
+  const { token, isHost: isOwner, e2eeKey } = useMeeting();
   const [leaveMenu, setLeaveMenu] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -252,7 +252,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
           <BreakoutIcon />
         </button>
       )}
-      {recording.available && (
+      {recording.available && !e2eeKey && (
         <button
           className={`round ${recording.active ? 'recording' : ''}`}
           onClick={recording.toggle}

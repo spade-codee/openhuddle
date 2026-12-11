@@ -20,7 +20,7 @@ function normalizeUrl(raw) {
   }
 }
 
-/** Parses openhuddle://join/<room>?server=…&pwd=… (also accepts openhuddle://<room>). */
+/** Parses openhuddle://join/<room>?server=…&pwd=…&key=… (also accepts openhuddle://<room>). */
 function parseDeepLink(raw) {
   if (typeof raw !== 'string' || raw.length > 2048 || raw.includes('..')) return null;
   try {
@@ -31,10 +31,14 @@ function parseDeepLink(raw) {
     if (!ROOM_RE.test(room)) return null;
     const pwd = u.searchParams.get('pwd');
     const server = normalizeUrl(u.searchParams.get('server') || '');
-    return { room, pwd: pwd && PASSCODE_RE.test(pwd) ? pwd : null, server };
+    const key = u.searchParams.get('key');
+    return { room, pwd: pwd && PASSCODE_RE.test(pwd) ? pwd : null, server, key: key && KEY_RE.test(key) ? key : null };
   } catch {
     return null;
   }
 }
+
+// End-to-end encryption key (base64url); it ends up in the page's #fragment, never sent to a server.
+const KEY_RE = /^[A-Za-z0-9_-]{20,128}$/;
 
 module.exports = { PROTOCOL, normalizeUrl, parseDeepLink };

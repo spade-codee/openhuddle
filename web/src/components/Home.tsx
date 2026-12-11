@@ -1,6 +1,7 @@
+import { e2eeSupported, generateKey, rememberKey } from '../e2ee';
 import { FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createRoomCode, navigate, parseRoomInput } from '../lib';
+import { createRoomCode, navigate, parseRoomInput, prefs } from '../lib';
 import { downloadIcs } from '../calendar';
 import { Logo, PlusIcon } from './Icons';
 import LanguagePicker from './LanguagePicker';
@@ -17,6 +18,7 @@ export default function Home() {
   const [view, setView] = useState<View>({ kind: 'home' });
   const [upcoming, setUpcoming] = useState<Scheduled[]>(loadScheduled);
   const pwa = useInstallPrompt();
+  const [encrypted, setEncrypted] = useState(() => prefs.get('e2ee-default') === 'on');
   const [iosHint, setIosHint] = useState(false);
 
   // App shortcuts (long-press the installed icon): /?action=new and /?action=schedule
@@ -33,7 +35,12 @@ export default function Home() {
     setBusy(true);
     setError('');
     try {
-      navigate(`/${await createRoomCode()}`);
+      if (encrypted) {
+        const room = await createRoomCode({ e2ee: true });
+        const key = generateKey();
+        rememberKey(room, key);
+        navigate(`/${room}#key=${key}`);
+      } else navigate(`/${await createRoomCode()}`);
     } catch (e) {
       setError((e as Error).message || t('common.serverUnreachable'));
       setBusy(false);
@@ -103,6 +110,19 @@ export default function Home() {
                 </button>
               </form>
             </div>
+            {e2eeSupported() && (
+              <label className="check e2ee-toggle">
+                <input
+                  type="checkbox"
+                  checked={encrypted}
+                  onChange={(e) => {
+                    setEncrypted(e.target.checked);
+                    prefs.set('e2ee-default', e.target.checked ? 'on' : 'off');
+                  }}
+                />
+                🔒 {t('e2ee.option')} <small className="muted">{t('e2ee.optionHint')}</small>
+              </label>
+            )}
             {error && <p className="error" role="alert">{error}</p>}
 
             {upcoming.length > 0 && <Upcoming list={upcoming} onOpen={(m) => setView({ kind: 'invite', meeting: m })} onChange={setUpcoming} />}
@@ -137,7 +157,7 @@ function Upcoming({ list, onOpen, onChange }: { list: Scheduled[]; onOpen: (m: S
                 </span>
               </div>
               <div className="actions">
-                <button className={`btn small ${live ? 'primary' : 'ghost'}`} onClick={() => navigate(`/${m.room}`)}>
+                <button className={`btn small ${live ? 'primary' : 'ghost'}`} onClick={() => navigate(`/${m.room}${m.key ? `#key=${m.key}` : ''}`)}>
                   {t('home.start')}
                 </button>
                 <button className="linkish" onClick={() => onOpen(m)}>

@@ -394,7 +394,8 @@
     "download": "Descargar .md",
     "postToChat": "Publicar en el chat",
     "posted": "Publicado en el chat.",
-    "privacy": "La transcripción solo se envía al modelo de IA configurado en este servidor y no se guarda nada."
+    "privacy": "La transcripción solo se envía al modelo de IA configurado en este servidor y no se guarda nada.",
+    "privacyE2ee": "🔒 Esta reunión está cifrada de extremo a extremo. Escribir notas envía el texto de los subtítulos al modelo de IA de este servidor, fuera del cifrado. Hazlo solo si todos están de acuerdo."
   },
   "spotlight": {
     "set": "Destacar",
@@ -416,5 +417,19 @@
     "title": "Tiempo de palabra",
     "hint": "medido en este dispositivo desde que te uniste",
     "empty": "Nadie ha hablado todavía."
+  },
+  "e2ee": {
+    "option": "Cifrado de extremo a extremo",
+    "optionHint": "(solo quien tenga el enlace completo ve y oye; sin grabación)",
+    "badge": "Cifrado",
+    "badgeTitle": "Cifrado de extremo a extremo: el audio, el vídeo, el chat y los subtítulos solo pueden descifrarlos quienes tengan la clave del enlace. El servidor no puede ver ni oír la reunión.",
+    "needKeyTitle": "Esta reunión está cifrada de extremo a extremo",
+    "needKey": "Para unirte necesitas el enlace de invitación completo, incluida la parte después de #. Pide al anfitrión que te lo envíe de nuevo y pégalo aquí.",
+    "linkOrKey": "Enlace de invitación o clave",
+    "badKey": "Ese enlace no contiene una clave. Pega el enlace de invitación completo.",
+    "unsupportedTitle": "No puedes unirte a una reunión cifrada con este navegador",
+    "unsupported": "Este navegador no admite llamadas cifradas de extremo a extremo. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
+    "settingUp": "Configurando el cifrado…",
+    "decryptError": "🔒 No se pudo descifrar el audio o el vídeo de {{name}}. Puede que se haya unido con otro enlace."
   }
 }

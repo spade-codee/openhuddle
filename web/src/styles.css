@@ -589,3 +589,8 @@ span.chip { cursor: default; }
 .tt-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .tt-bar span { display: block; height: 100%; background: var(--accent); }
 .tt-num { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* End-to-end encryption */
+.tag.e2ee { background: rgba(86, 196, 128, .15); color: #8fe0ad; }
+.e2ee-toggle { margin-top: 14px; justify-content: center; }
+.notes-privacy.warn { color: #f5c26b; }
