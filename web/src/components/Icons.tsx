@@ -162,3 +162,16 @@ export const SignalIcon = ({ size }: P) => (
     <path d="M19 20V5" opacity=".35" />
   </svg>
 );
+
+export const PaperclipIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.9-8.9a3.7 3.7 0 0 1 5.2 5.2L9.9 17.4a1.8 1.8 0 0 1-2.6-2.6l8-8" />
+  </svg>
+);
+
+export const FileIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5" />
+  </svg>
+);

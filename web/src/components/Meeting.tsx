@@ -231,6 +231,9 @@ function MeetingBody(props: {
   const isCoHost = !!useParticipantAttribute('cohost', { participant: localParticipant });
   const isHost = isOwner || isCoHost;
   const { chatMessages, send, isSending } = useChat();
+  // Private messages this device sent: message id -> recipient (lives for the whole call).
+  const sentTo = useRef(new Map<string, string>()).current;
+  const [dmTo, setDmTo] = useState('');
   const [side, setSide] = useState<Side>(null);
   const chatOpen = side === 'chat';
   const [seen, setSeen] = useState(0);
@@ -310,15 +313,15 @@ function MeetingBody(props: {
           <Notices notices={notices} />
           {captions.on || captions.transcribing ? <CaptionsOverlay lines={captions.lines} status={captions.status} transcribing={captions.transcribing && captions.on} /> : null}
         </div>
-        {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} />}
+        {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} sentTo={sentTo} initialTo={dmTo} />}
         {side === 'polls' && <PollsPanel token={token} isHost={isHost} state={polls} onClose={() => setSide(null)} />}
         {side === 'breakouts' && isHost && !breakout && <BreakoutPanel mainToken={mainToken} goTo={move} onClose={() => setSide(null)} />}
-        {side === 'people' && <People token={token} isHost={isHost} isOwner={isOwner} host={host} recording={recording} onClose={() => setSide(null)} />}
+        {side === 'people' && <People token={token} isHost={isHost} isOwner={isOwner} host={host} recording={recording} onClose={() => setSide(null)} onMessage={(id) => (setDmTo(id), setSide('chat'))} />}
       </div>
       <Controls
         chatOpen={chatOpen}
         unread={unread}
-        onToggleChat={() => toggle('chat')}
+        onToggleChat={() => (setDmTo(''), toggle('chat'))}
         onReact={react}
         recording={recording}
         breakouts={isHost && !breakout ? { open: side === 'breakouts', toggle: () => toggle('breakouts') } : null}

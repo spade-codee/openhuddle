@@ -109,9 +109,21 @@
     "label": "Discussion de la réunion",
     "title": "Messages de la réunion",
     "empty": "Les messages ne sont visibles que par les participants et disparaissent à la fin de la réunion.",
-    "placeholder": "Envoyer un message à tous",
+    "placeholder": "Message à tous",
     "message": "Message",
-    "send": "Envoyer le message"
+    "send": "Envoyer le message",
+    "to": "À",
+    "recipient": "Envoyer à",
+    "everyone": "Tout le monde",
+    "placeholderTo": "Privé à {{name}}",
+    "privateTo": "Message privé à {{name}}",
+    "privateFromThem": "Message privé pour vous",
+    "attach": "Joindre des fichiers",
+    "removeFile": "Retirer {{name}}",
+    "fileTooBig": "{{name}} dépasse {{max}}.",
+    "fileNotSent": "Fichier non envoyé. Vérifiez votre connexion et réessayez.",
+    "dropHere": "Déposez des fichiers pour les partager",
+    "download": "Télécharger {{name}}"
   },
   "settings": {
     "title": "Réglages audio et vidéo",
@@ -258,7 +270,9 @@
     "download": "Télécharger",
     "confirm": "Confirmer",
     "rename": "Renommer",
-    "save": "Enregistrer"
+    "save": "Enregistrer",
+    "message": "Message",
+    "messageName": "Envoyer un message privé à {{name}}"
   },
   "grid": {
     "pages": "Pages de la galerie",

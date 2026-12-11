@@ -106,9 +106,21 @@
     "label": "In-call chat",
     "title": "In-call messages",
     "empty": "Messages are only visible to people in the call and disappear when it ends.",
-    "placeholder": "Send a message to everyone",
+    "placeholder": "Message everyone",
     "message": "Message",
-    "send": "Send message"
+    "send": "Send message",
+    "to": "To",
+    "recipient": "Send to",
+    "everyone": "Everyone",
+    "placeholderTo": "Private to {{name}}",
+    "privateTo": "Private message to {{name}}",
+    "privateFromThem": "Private message to you",
+    "attach": "Attach files",
+    "removeFile": "Remove {{name}}",
+    "fileTooBig": "{{name}} is larger than {{max}}.",
+    "fileNotSent": "File not sent. Check your connection and try again.",
+    "dropHere": "Drop files to share them",
+    "download": "Download {{name}}"
   },
   "settings": {
     "title": "Audio and video settings",
@@ -252,7 +264,9 @@
     "download": "Download",
     "confirm": "Confirm",
     "rename": "Rename",
-    "save": "Save"
+    "save": "Save",
+    "message": "Message",
+    "messageName": "Send {{name}} a private message"
   },
   "grid": {
     "pages": "Gallery pages",
