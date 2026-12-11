@@ -395,5 +395,26 @@
     "postToChat": "Publicar en el chat",
     "posted": "Publicado en el chat.",
     "privacy": "La transcripción solo se envía al modelo de IA configurado en este servidor y no se guarda nada."
+  },
+  "spotlight": {
+    "set": "Destacar",
+    "remove": "Quitar destacado",
+    "tag": "Destacado",
+    "notice": "⭐ {{name}} está destacado",
+    "youNotice": "⭐ {{by}} te ha destacado",
+    "cleared": "Se quitó el destacado"
+  },
+  "askUnmute": {
+    "ask": "Pedir que active el micrófono",
+    "sent": "Se pidió a {{name}} que active el micrófono.",
+    "title": "Solicitud para activar el micrófono",
+    "prompt": "{{name}} te pide que actives el micrófono",
+    "unmute": "Activar micrófono",
+    "stay": "Seguir silenciado"
+  },
+  "talkTime": {
+    "title": "Tiempo de palabra",
+    "hint": "medido en este dispositivo desde que te uniste",
+    "empty": "Nadie ha hablado todavía."
   }
 }

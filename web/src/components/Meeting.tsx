@@ -1,4 +1,6 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
+import AskUnmute from './AskUnmute';
+import { useAskUnmute, useSpotlight, useTalkTime } from '../meetingSignals';
 import NotesPanel from './NotesPanel';
 import { useFeatures } from '../features';
 import { useCaptions } from '../captions/useCaptions';
@@ -257,6 +259,9 @@ function MeetingBody(props: {
   const board = useWhiteboard(token, push);
   const captions = useCaptions(room, push);
   const features = useFeatures();
+  const spotlight = useSpotlight(push);
+  const askUnmute = useAskUnmute();
+  const talkTime = useTalkTime();
   const myName = localParticipant.name || localParticipant.identity;
   const canDraw = !board.state.hostsOnly || isHost;
   const canCloseBoard = isHost || board.state.openedBy === myName;
@@ -300,10 +305,12 @@ function MeetingBody(props: {
       )}
       <ConnectionBanner />
       {flow.ui}
+      <AskUnmute ask={askUnmute} />
       <div className="stage">
         <div className="stage-main">
           <Grid
             layout={layout}
+            spotlight={spotlight}
             stage={
               board.state.active ? (
                 <Suspense fallback={<div className="center-screen muted">{t('meeting.loadingWhiteboard')}</div>}>
@@ -320,7 +327,7 @@ function MeetingBody(props: {
         {side === 'polls' && <PollsPanel token={token} isHost={isHost} state={polls} onClose={() => setSide(null)} />}
         {side === 'notes' && isHost && <NotesPanel token={token} room={room} captions={captions} onPostToChat={(text) => send(text)} onClose={() => setSide(null)} />}
         {side === 'breakouts' && isHost && !breakout && <BreakoutPanel mainToken={mainToken} goTo={move} onClose={() => setSide(null)} />}
-        {side === 'people' && <People token={token} isHost={isHost} isOwner={isOwner} host={host} recording={recording} onClose={() => setSide(null)} onMessage={(id) => (setDmTo(id), setSide('chat'))} />}
+        {side === 'people' && <People token={token} isHost={isHost} isOwner={isOwner} host={host} recording={recording} onClose={() => setSide(null)} onMessage={(id) => (setDmTo(id), setSide('chat'))} spotlight={spotlight} talkTime={talkTime} />}
       </div>
       <Controls
         chatOpen={chatOpen}

@@ -384,5 +384,26 @@
     "postToChat": "Post in chat",
     "posted": "Posted in chat.",
     "privacy": "The transcript is sent only to the AI model this server is set up with, and nothing is stored."
+  },
+  "spotlight": {
+    "set": "Spotlight",
+    "remove": "Remove spotlight",
+    "tag": "Spotlight",
+    "notice": "⭐ {{name}} is in the spotlight",
+    "youNotice": "⭐ {{by}} put you in the spotlight",
+    "cleared": "Spotlight removed"
+  },
+  "askUnmute": {
+    "ask": "Ask to unmute",
+    "sent": "Asked {{name}} to unmute.",
+    "title": "Request to unmute",
+    "prompt": "{{name}} is asking you to unmute",
+    "unmute": "Unmute",
+    "stay": "Stay muted"
+  },
+  "talkTime": {
+    "title": "Talk time",
+    "hint": "measured on this device since you joined",
+    "empty": "Nobody has spoken yet."
   }
 }

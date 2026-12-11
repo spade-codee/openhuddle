@@ -384,5 +384,26 @@
     "postToChat": "Im Chat posten",
     "posted": "Im Chat gepostet.",
     "privacy": "Das Transkript wird nur an das auf diesem Server eingerichtete KI-Modell gesendet, und nichts wird gespeichert."
+  },
+  "spotlight": {
+    "set": "Hervorheben",
+    "remove": "Hervorhebung aufheben",
+    "tag": "Hervorgehoben",
+    "notice": "⭐ {{name}} ist hervorgehoben",
+    "youNotice": "⭐ {{by}} hat dich hervorgehoben",
+    "cleared": "Hervorhebung aufgehoben"
+  },
+  "askUnmute": {
+    "ask": "Bitten, Mikro einzuschalten",
+    "sent": "{{name}} wurde gebeten, das Mikrofon einzuschalten.",
+    "title": "Bitte, das Mikrofon einzuschalten",
+    "prompt": "{{name}} bittet dich, dein Mikrofon einzuschalten",
+    "unmute": "Mikrofon einschalten",
+    "stay": "Stumm bleiben"
+  },
+  "talkTime": {
+    "title": "Redezeit",
+    "hint": "auf diesem Gerät gemessen, seit du beigetreten bist",
+    "empty": "Bisher hat niemand gesprochen."
   }
 }

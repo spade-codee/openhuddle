@@ -50,6 +50,8 @@
 //   POST /api/host/mute-all     -> mute every microphone except the host's
 //   POST /api/host/remove       -> { identity }            remove someone from the meeting
 //   POST /api/host/end          -> {}                      end the meeting for everyone (owner only)
+//   POST /api/host/spotlight    -> { identity | null }     spotlight someone for everyone
+//   POST /api/host/ask-unmute   -> { identity }            ask someone to unmute (they decide)
 //   POST /api/host/notes        -> { transcript, language } AI meeting notes (if AI_BASE_URL is set)
 //   POST /api/host/lock         -> { locked }              stop/allow new people joining
 //   POST /api/host/lower-hand   -> { identity }            lower someone's raised hand
@@ -726,6 +728,41 @@ export function createApp({
       res.json({ ok: true });
     } catch (err) {
       fail(res, err, 'mute them');
+    }
+  });
+
+  // Spotlight someone for everyone (or clear it). Stored in LiveKit room metadata, so people who
+  // join later see it too and it disappears with the room.
+  host.post('/spotlight', async (req, res) => {
+    const identity = req.body?.identity;
+    if (identity !== null && typeof identity !== 'string') return res.status(400).json({ error: 'identity is required (or null to clear).' });
+    if (needService(res)) return;
+    try {
+      if (identity) await roomService.getParticipant(req.hostCtx.room, identity); // must be in the meeting
+    } catch {
+      return res.status(404).json({ error: "That person isn't in the meeting." });
+    }
+    try {
+      await roomService.updateRoomMetadata(req.hostCtx.room, JSON.stringify({ spotlight: identity || null, by: req.hostCtx.name }));
+      res.json({ spotlight: identity || null });
+    } catch (err) {
+      fail(res, err, 'change the spotlight');
+    }
+  });
+
+  // Hosts can't unmute people (that stays their choice); they can ask.
+  host.post('/ask-unmute', async (req, res) => {
+    const { identity } = req.body || {};
+    if (typeof identity !== 'string') return res.status(400).json({ error: 'identity is required.' });
+    if (needService(res)) return;
+    try {
+      await roomService.sendData(req.hostCtx.room, encoder.encode(JSON.stringify({ type: 'ask-unmute', from: req.hostCtx.name })), DataPacket_Kind.RELIABLE, {
+        topic: 'ask-unmute',
+        destinationIdentities: [identity],
+      });
+      res.json({ ok: true });
+    } catch (err) {
+      fail(res, err, 'ask them to unmute');
     }
   });
 

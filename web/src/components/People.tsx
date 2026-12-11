@@ -6,6 +6,7 @@ import { useParticipants } from '@livekit/components-react';
 import { Participant, Track } from 'livekit-client';
 import { apiCall, colorFor, handRaisedAt, hostCall, initials, isHostMetadata, prefs } from '../lib';
 import { MicIcon, MicOffIcon } from './Icons';
+import { formatDuration, type TalkRow } from '../meetingSignals';
 import type { HostControls } from './useHostSettings';
 import { RecordingControls, formatSize } from './useRecording';
 
@@ -20,6 +21,10 @@ type Props = {
   onClose: () => void;
   /** Open chat with a private message to this person. */
   onMessage?: (identity: string) => void;
+  /** Who's spotlighted for everyone. */
+  spotlight?: string | null;
+  /** Talk-time measurements (shown to hosts). */
+  talkTime?: () => TalkRow[];
 };
 
 function randomPasscode() {
@@ -41,7 +46,7 @@ function Toggle(p: { label: string; hint: string; checked: boolean; disabled?: b
   );
 }
 
-export default function People({ token, isHost, isOwner, host, recording, onClose, onMessage }: Props) {
+export default function People({ token, isHost, isOwner, host, recording, onClose, onMessage, spotlight = null, talkTime }: Props) {
   const { t, i18n } = useTranslation();
   const participants = useParticipants();
   const s = host.settings;
@@ -254,8 +259,30 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
               <span className={`person-mic ${micOn ? '' : 'off'}`} aria-label={micOn ? t('people.micOn') : t('people.micOff')}>
                 {micOn ? <MicIcon size={16} /> : <MicOffIcon size={16} />}
               </span>
+              {isHost && p.isLocal && (
+                <span className="person-actions">
+                  <button
+                      className="linkish"
+                      disabled={busy === `spot:${p.identity}`}
+                      onClick={() =>
+                        run(`spot:${p.identity}`, () => hostCall(token, 'spotlight', { identity: spotlight === p.identity ? null : p.identity }))
+                      }
+                    >
+                      {spotlight === p.identity ? t('spotlight.remove') : t('spotlight.set')}
+                    </button>
+                </span>
+              )}
               {canAct && (
                 <span className="person-actions">
+                  <button
+                      className="linkish"
+                      disabled={busy === `spot:${p.identity}`}
+                      onClick={() =>
+                        run(`spot:${p.identity}`, () => hostCall(token, 'spotlight', { identity: spotlight === p.identity ? null : p.identity }))
+                      }
+                    >
+                      {spotlight === p.identity ? t('spotlight.remove') : t('spotlight.set')}
+                    </button>
                   {hand > 0 && (
                     <button
                       className="linkish"
@@ -278,6 +305,15 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                       }
                     >
                       {pCo ? t('people.removeCohost') : t('people.makeCohost')}
+                    </button>
+                  )}
+                  {!micOn && (
+                    <button
+                      className="linkish"
+                      disabled={busy === `ask:${p.identity}`}
+                      onClick={() => run(`ask:${p.identity}`, () => hostCall(token, 'ask-unmute', { identity: p.identity }), t('askUnmute.sent', { name }))}
+                    >
+                      {t('askUnmute.ask')}
                     </button>
                   )}
                   {micOn && mic?.trackSid && (
@@ -317,6 +353,7 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
           );
         })}
       </ul>
+      {isHost && talkTime && <TalkTime snapshot={talkTime} />}
     </aside>
   );
 }
@@ -364,5 +401,38 @@ function RenameSelf({ token, current }: { token: string; current: string }) {
       </button>
       {error && <span className="error small">{error}</span>}
     </form>
+  );
+}
+
+function TalkTime({ snapshot }: { snapshot: () => TalkRow[] }) {
+  const { t } = useTranslation();
+  const [rows, setRows] = useState<TalkRow[]>(snapshot);
+  useEffect(() => {
+    const id = setInterval(() => setRows(snapshot()), 2000);
+    return () => clearInterval(id);
+  }, [snapshot]);
+  return (
+    <details className="talk-time">
+      <summary>
+        {t('talkTime.title')} <span className="muted small">· {t('talkTime.hint')}</span>
+      </summary>
+      {rows.length === 0 ? (
+        <p className="muted small">{t('talkTime.empty')}</p>
+      ) : (
+        <ul>
+          {rows.map((r) => (
+            <li key={r.identity}>
+              <span className="tt-name">{r.name}</span>
+              <span className="tt-bar" aria-hidden>
+                <span style={{ width: `${Math.max(3, Math.round(r.share * 100))}%` }} />
+              </span>
+              <span className="tt-num">
+                {Math.round(r.share * 100)}% · {formatDuration(r.ms)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   );
 }
