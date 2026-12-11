@@ -109,9 +109,21 @@
     "label": "Chat de la reunión",
     "title": "Mensajes de la reunión",
     "empty": "Los mensajes solo los ven las personas en la llamada y desaparecen cuando termina.",
-    "placeholder": "Envía un mensaje a todos",
+    "placeholder": "Mensaje para todos",
     "message": "Mensaje",
-    "send": "Enviar mensaje"
+    "send": "Enviar mensaje",
+    "to": "Para",
+    "recipient": "Enviar a",
+    "everyone": "Todos",
+    "placeholderTo": "Privado para {{name}}",
+    "privateTo": "Mensaje privado para {{name}}",
+    "privateFromThem": "Mensaje privado para ti",
+    "attach": "Adjuntar archivos",
+    "removeFile": "Quitar {{name}}",
+    "fileTooBig": "{{name}} supera {{max}}.",
+    "fileNotSent": "Archivo no enviado. Revisa tu conexión e inténtalo de nuevo.",
+    "dropHere": "Suelta archivos para compartirlos",
+    "download": "Descargar {{name}}"
   },
   "settings": {
     "title": "Configuración de audio y vídeo",
@@ -258,7 +270,9 @@
     "download": "Descargar",
     "confirm": "Confirmar",
     "rename": "Cambiar nombre",
-    "save": "Guardar"
+    "save": "Guardar",
+    "message": "Mensaje",
+    "messageName": "Enviar un mensaje privado a {{name}}"
   },
   "grid": {
     "pages": "Páginas de la galería",

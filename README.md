@@ -43,7 +43,7 @@
 - **Pre-join check**: camera preview, mic level meter, device pickers
 - **Gallery or speaker view**, **pin** anyone, paged gallery for big calls
 - **Screen sharing** with a spotlight layout (tab or system audio where supported)
-- **In-call chat** with unread badge. Messages are never stored
+- **In-call chat** with private messages, file and image sharing (drag, drop or paste) and clickable links. Messages and files go through the call and are never stored
 - **Raise hand** (Alt+Y) with a queue in the order hands went up
 - **Polls** with live results, anonymous or named
 - **Shared whiteboard** (Excalidraw) that everyone can draw on, with late joiners seeing the full board; hosts can limit drawing, clear it, or save a PNG

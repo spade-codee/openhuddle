@@ -18,6 +18,8 @@ type Props = {
   host: HostControls;
   recording: RecordingControls;
   onClose: () => void;
+  /** Open chat with a private message to this person. */
+  onMessage?: (identity: string) => void;
 };
 
 function randomPasscode() {
@@ -39,7 +41,7 @@ function Toggle(p: { label: string; hint: string; checked: boolean; disabled?: b
   );
 }
 
-export default function People({ token, isHost, isOwner, host, recording, onClose }: Props) {
+export default function People({ token, isHost, isOwner, host, recording, onClose, onMessage }: Props) {
   const { t, i18n } = useTranslation();
   const participants = useParticipants();
   const s = host.settings;
@@ -236,6 +238,11 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
                 {name}
                 {p.isLocal && <span className="muted"> {t('people.youSuffix')}</span>}
                 {p.isLocal && <RenameSelf token={token} current={name} />}
+                {!p.isLocal && onMessage && (
+                  <button className="linkish rename" onClick={() => onMessage(p.identity)} aria-label={t('people.messageName', { name })}>
+                    {t('people.message')}
+                  </button>
+                )}
                 {pHost && <span className="tag">{t('people.host')}</span>}
                 {!pHost && pCo && <span className="tag">{t('people.cohost')}</span>}
               </span>

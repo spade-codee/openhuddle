@@ -106,9 +106,21 @@
     "label": "Meeting-Chat",
     "title": "Nachrichten im Meeting",
     "empty": "Nachrichten sind nur für Personen im Meeting sichtbar und verschwinden, wenn es endet.",
-    "placeholder": "Nachricht an alle senden",
+    "placeholder": "Nachricht an alle",
     "message": "Nachricht",
-    "send": "Nachricht senden"
+    "send": "Nachricht senden",
+    "to": "An",
+    "recipient": "Senden an",
+    "everyone": "Alle",
+    "placeholderTo": "Privat an {{name}}",
+    "privateTo": "Private Nachricht an {{name}}",
+    "privateFromThem": "Private Nachricht an dich",
+    "attach": "Dateien anhängen",
+    "removeFile": "{{name}} entfernen",
+    "fileTooBig": "{{name}} ist größer als {{max}}.",
+    "fileNotSent": "Datei nicht gesendet. Prüfe deine Verbindung und versuche es erneut.",
+    "dropHere": "Dateien hier ablegen, um sie zu teilen",
+    "download": "{{name}} herunterladen"
   },
   "settings": {
     "title": "Audio- und Videoeinstellungen",
@@ -252,7 +264,9 @@
     "download": "Herunterladen",
     "confirm": "Bestätigen",
     "rename": "Umbenennen",
-    "save": "Speichern"
+    "save": "Speichern",
+    "message": "Nachricht",
+    "messageName": "{{name}} eine private Nachricht senden"
   },
   "grid": {
     "pages": "Galerieseiten",
