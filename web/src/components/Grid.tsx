@@ -77,7 +77,7 @@ function useStickySpeaker() {
 }
 
 /** `stage`: something that takes the main view instead of a video (the shared whiteboard). */
-export default function Grid({ layout = 'gallery', stage }: { layout?: Layout; stage?: ReactNode }) {
+export default function Grid({ layout = 'gallery', stage, spotlight = null }: { layout?: Layout; stage?: ReactNode; spotlight?: string | null }) {
   const { t } = useTranslation();
   const tracks = useTracks(
     [
@@ -101,8 +101,12 @@ export default function Grid({ layout = 'gallery', stage }: { layout?: Layout; s
   const pinnedRef = pinned ? all.find((t) => keyOf(t) === pinned) : undefined;
   const togglePin = (t: TrackReferenceOrPlaceholder) => setPinned((cur) => (cur === keyOf(t) ? null : keyOf(t)));
 
-  // What gets the big tile: a pin beats a screen share beats the active speaker (speaker view only).
-  let focus: TrackReferenceOrPlaceholder | undefined = pinnedRef ?? shares[0];
+  // What gets the big tile: your own pin, then the host's spotlight (their screen share if they're
+  // sharing, else their camera), then a screen share, then the active speaker (speaker view only).
+  const spotRef = spotlight
+    ? shares.find((t) => t.participant.identity === spotlight) ?? cameras.find((t) => t.participant.identity === spotlight)
+    : undefined;
+  let focus: TrackReferenceOrPlaceholder | undefined = pinnedRef ?? spotRef ?? shares[0];
   if (!focus && layout === 'speaker' && cameras.length > 1) {
     focus = cameras.find((t) => t.participant.identity === speaker) ?? cameras.find((t) => !t.participant.isLocal);
   }
@@ -128,7 +132,7 @@ export default function Grid({ layout = 'gallery', stage }: { layout?: Layout; s
     return (
       <main className="grid-wrap spotlight" ref={box}>
         <div className="spot-main">
-          <Tile trackRef={focus} width={Math.max(200, size.w - (strip.length ? stripW + GAP : 0))} fit pinned={!!pinnedRef} onPin={() => togglePin(focus!)} />
+          <Tile trackRef={focus} width={Math.max(200, size.w - (strip.length ? stripW + GAP : 0))} fit pinned={!!pinnedRef} spotlit={!pinnedRef && focus === spotRef} onPin={() => togglePin(focus!)} />
         </div>
         {strip.length > 0 && (
           <div className="spot-strip" style={{ width: stripW }}>
@@ -173,9 +177,9 @@ export default function Grid({ layout = 'gallery', stage }: { layout?: Layout; s
   );
 }
 
-type TileProps = { trackRef: TrackReferenceOrPlaceholder; width: number; fit?: boolean; pinned?: boolean; onPin?: () => void };
+type TileProps = { trackRef: TrackReferenceOrPlaceholder; width: number; fit?: boolean; pinned?: boolean; spotlit?: boolean; onPin?: () => void };
 
-function Tile({ trackRef, width, fit, pinned, onPin }: TileProps) {
+function Tile({ trackRef, width, fit, pinned, spotlit, onPin }: TileProps) {
   const { t } = useTranslation();
 
   const p = trackRef.participant;
@@ -242,6 +246,7 @@ function Tile({ trackRef, width, fit, pinned, onPin }: TileProps) {
         <span>
           {isScreen ? (p.isLocal ? t('grid.yourScreen') : t('grid.theirScreen', { name })) : p.isLocal ? t('grid.nameYou', { name }) : name}
         </span>
+        {spotlit && <span className="tag spot">⭐ {t('spotlight.tag')}</span>}
         {!isScreen && isHostMetadata(p.metadata) && <span className="tag">{t('people.host')}</span>}
         {!isScreen && !isHostMetadata(p.metadata) && attributes?.cohost && <span className="tag">{t('people.cohost')}</span>}
       </div>

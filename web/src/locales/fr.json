@@ -395,5 +395,26 @@
     "postToChat": "Publier dans la discussion",
     "posted": "Publié dans la discussion.",
     "privacy": "La transcription est envoyée uniquement au modèle d'IA configuré sur ce serveur, et rien n'est conservé."
+  },
+  "spotlight": {
+    "set": "Mettre en avant",
+    "remove": "Retirer la mise en avant",
+    "tag": "En avant",
+    "notice": "⭐ {{name}} est mis en avant",
+    "youNotice": "⭐ {{by}} vous a mis en avant",
+    "cleared": "Mise en avant retirée"
+  },
+  "askUnmute": {
+    "ask": "Demander d'activer le micro",
+    "sent": "Demande envoyée à {{name}}.",
+    "title": "Demande d'activation du micro",
+    "prompt": "{{name}} vous demande d'activer votre micro",
+    "unmute": "Activer le micro",
+    "stay": "Rester en sourdine"
+  },
+  "talkTime": {
+    "title": "Temps de parole",
+    "hint": "mesuré sur cet appareil depuis votre arrivée",
+    "empty": "Personne n'a encore parlé."
   }
 }

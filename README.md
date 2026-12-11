@@ -59,7 +59,7 @@
 <td width="50%" valign="top">
 
 ### 🛡️ Host & security
-- **Host controls**: mute one or all, remove, lower hands
+- **Host controls**: mute one or all, ask to unmute, spotlight someone for everyone, remove, lower hands, end for all, and talk-time stats
 - **Co-hosts** who share host powers (but can't touch the host)
 - **Waiting room** with Admit, Deny and Admit all
 - **Passcodes**. Invite links can carry them (`?pwd=`)
