@@ -734,7 +734,19 @@ export function createApp({
 
   // Serve the built web client if present.
   if (webDist && existsSync(webDist)) {
-    app.use(express.static(webDist, { index: false, maxAge: '1h' }));
+    app.use(
+      express.static(webDist, {
+        index: false,
+        maxAge: '1h',
+        setHeaders(res, file) {
+          const name = path.basename(file);
+          // The service worker and manifest must update as soon as a new version is deployed.
+          if (name === 'sw.js' || name === 'manifest.webmanifest') res.setHeader('Cache-Control', 'no-cache');
+          // Build output is content-hashed, so it can be cached for good.
+          else if (file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        },
+      }),
+    );
     app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(webDist, 'index.html')));
   } else {
     app.get('/', (_req, res) =>

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, useRoomContext, useTrackToggle } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { BreakoutIcon, CaptionsIcon, PenIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
+import { BreakoutIcon, CaptionsIcon, MoreIcon, PenIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
 import type { RecordingControls } from './useRecording';
 import { apiCall } from '../lib';
 import { useMeeting } from './MeetingContext';
@@ -51,6 +51,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
     captureOptions: { audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'include' },
   });
   const [settings, setSettings] = useState(false);
+  const [more, setMore] = useState(false);
   const [error, setError] = useState('');
 
   async function toggle(tr: { toggle: () => Promise<unknown> }, what: string) {
@@ -123,18 +124,6 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
       >
         {cam.enabled ? <CamIcon /> : <CamOffIcon />}
       </button>
-      {canShareScreen && (
-        <button
-          className={`round ${screen.enabled ? 'active' : ''}`}
-          onClick={() => toggle(screen, 'screen')}
-          disabled={screen.pending}
-          title={screen.enabled ? t('controls.stopSharing') : t('controls.shareScreen')}
-          aria-pressed={screen.enabled}
-          aria-label={screen.enabled ? t('controls.stopSharingLabel') : t('controls.shareScreenLabel')}
-        >
-          <ScreenIcon />
-        </button>
-      )}
       <button
         className={`round ${handUp ? 'raised' : ''}`}
         onClick={toggleHand}
@@ -169,6 +158,30 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         <ChatIcon />
         {unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
       </button>
+      <button
+        className={`round more-btn ${more ? 'active' : ''}`}
+        onClick={() => setMore((v) => !v)}
+        title={t('controls.more')}
+        aria-expanded={more}
+        aria-label={t('controls.more')}
+      >
+        <MoreIcon />
+        {!more && polls.unseen > 0 && <span className="badge">{polls.unseen}</span>}
+      </button>
+      {/* On wide screens these sit in the bar; on phones they open from "More" as a sheet. */}
+      <div className={`more-actions ${more ? 'open' : ''}`} onClick={(e) => (e.target as HTMLElement).closest('button:not(.more-keep)') && setMore(false)}>
+      {canShareScreen && (
+        <button
+          className={`round ${screen.enabled ? 'active' : ''}`}
+          onClick={() => toggle(screen, 'screen')}
+          disabled={screen.pending}
+          title={screen.enabled ? t('controls.stopSharing') : t('controls.shareScreen')}
+          aria-pressed={screen.enabled}
+          aria-label={screen.enabled ? t('controls.stopSharingLabel') : t('controls.shareScreenLabel')}
+        >
+          <ScreenIcon />
+        </button>
+      )}
       {captions.supported && (
         <button
           className={`round ${captions.on ? 'active' : ''}`}
@@ -224,9 +237,13 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
           <RecordIcon />
         </button>
       )}
-      <button className={`round ${settings ? 'active' : ''}`} onClick={() => setSettings((s) => !s)} title={t('settings.title')} aria-label={t('settings.title')}>
+      <button className={`round ${settings ? 'active' : ''}`} onClick={() => {
+          setSettings((s) => !s);
+          setMore(false);
+        }} title={t('settings.title')} aria-label={t('settings.title')}>
         <GearIcon />
       </button>
+      </div>
       <button className="btn danger leave" onClick={() => room.disconnect()} aria-label={t('controls.leaveLabel')}>
         <LeaveIcon /> {t('controls.leave')}
       </button>

@@ -25,4 +25,5 @@ All notable changes to this project are documented here. This project follows [S
 - Enhanced noise removal with DeepFilterNet3 via longpipe (thanks @sb2702, #16)
 - Live captions and downloadable transcripts with on-device Whisper (closes #15)
 - Interface translations (French, Spanish, Portuguese, German) with a language picker (#19)
+- Installable web app (PWA): icons, offline start, app shortcuts, phone-sized control bar with a More menu
 - Playwright end-to-end tests, release pipeline (desktop installers + GHCR image), desktop auto-update (#14)

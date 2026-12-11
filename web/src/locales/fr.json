@@ -93,7 +93,8 @@
     "record": "Enregistrer cette réunion",
     "startRecording": "Démarrer l'enregistrement",
     "leave": "Quitter",
-    "leaveLabel": "Quitter la réunion"
+    "leaveLabel": "Quitter la réunion",
+    "more": "Plus"
   },
   "devices": {
     "microphone": "Micro",
@@ -347,5 +348,9 @@
     "usingStandard": "{{message}} Passage au mode Standard.",
     "noise": "Impossible de modifier la suppression du bruit.",
     "noNoise": "La suppression du bruit n'est pas disponible dans ce navigateur."
+  },
+  "pwa": {
+    "install": "Installer l'app",
+    "iosHint": "Pour installer : touchez le bouton Partager dans Safari, puis « Sur l'écran d'accueil »."
   }
 }

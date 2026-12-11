@@ -90,7 +90,8 @@
     "record": "Dieses Meeting aufnehmen",
     "startRecording": "Aufnahme starten",
     "leave": "Verlassen",
-    "leaveLabel": "Meeting verlassen"
+    "leaveLabel": "Meeting verlassen",
+    "more": "Mehr"
   },
   "devices": {
     "microphone": "Mikrofon",
@@ -338,5 +339,9 @@
     "usingStandard": "{{message}} Es wird Standard verwendet.",
     "noise": "Die Rauschunterdrückung konnte nicht geändert werden.",
     "noNoise": "Rauschunterdrückung ist in diesem Browser nicht verfügbar."
+  },
+  "pwa": {
+    "install": "App installieren",
+    "iosHint": "Zum Installieren: Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“."
   }
 }
