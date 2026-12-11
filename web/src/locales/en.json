@@ -90,7 +90,8 @@
     "record": "Record this meeting",
     "startRecording": "Start recording",
     "leave": "Leave",
-    "leaveLabel": "Leave meeting"
+    "leaveLabel": "Leave meeting",
+    "more": "More"
   },
   "devices": {
     "microphone": "Microphone",
@@ -338,5 +339,9 @@
     "usingStandard": "{{message}} Using Standard instead.",
     "noise": "Couldn't change noise removal.",
     "noNoise": "Noise removal is not available in this browser."
+  },
+  "pwa": {
+    "install": "Install app",
+    "iosHint": "To install: tap the Share button in Safari, then “Add to Home Screen”."
   }
 }

@@ -77,6 +77,11 @@
 - **Screen & window picker** with live thumbnails
 - Camera, mic and screen access limited to *your* server
 
+### 📱 On your phone
+- **Install it like an app** (Android, iPhone, Chromebook, desktop Chrome/Edge): own icon, full screen, and shortcuts for *New meeting* and *Schedule*
+- **Opens without a connection** and is quick to start, thanks to a small offline cache. Meetings themselves always go live to your server
+- **Phone-sized controls**: the essentials stay in the bar, everything else is under *More*
+
 </td>
 <td valign="top">
 
@@ -267,8 +272,9 @@ CI runs the build, all unit tests, an API smoke test and the Playwright suite on
 - [x] Breakout rooms
 - [x] Shared whiteboard, polls, noise removal
 - [x] Live captions & transcripts
+- [x] Translations (French, Spanish, Portuguese, German) and an installable mobile web app
 - [ ] Accounts and email invites
-- [ ] Mobile apps (iOS / Android)
+- [ ] Native mobile apps (iOS / Android) with background audio and call notifications
 
 Have an idea? [Open an issue](https://github.com/spade-codee/openhuddle/issues/new/choose).
 

@@ -147,3 +147,11 @@ export const CaptionsIcon = ({ size }: P) => (
     <path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6" />
   </svg>
 );
+
+export const MoreIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <circle cx="5" cy="12" r="1.6" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+    <circle cx="19" cy="12" r="1.6" fill="currentColor" />
+  </svg>
+);

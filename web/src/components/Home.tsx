@@ -1,9 +1,10 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createRoomCode, navigate, parseRoomInput } from '../lib';
 import { downloadIcs } from '../calendar';
 import { Logo, PlusIcon } from './Icons';
 import LanguagePicker from './LanguagePicker';
+import { isIosSafari, isStandalone, useInstallPrompt } from '../pwa';
 import Schedule, { InviteCard, Scheduled, forgetScheduled, loadScheduled, toInvite } from './Schedule';
 
 type View = { kind: 'home' } | { kind: 'schedule' } | { kind: 'invite'; meeting: Scheduled };
@@ -15,6 +16,18 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<View>({ kind: 'home' });
   const [upcoming, setUpcoming] = useState<Scheduled[]>(loadScheduled);
+  const pwa = useInstallPrompt();
+  const [iosHint, setIosHint] = useState(false);
+
+  // App shortcuts (long-press the installed icon): /?action=new and /?action=schedule
+  useEffect(() => {
+    const action = new URLSearchParams(location.search).get('action');
+    if (!action) return;
+    history.replaceState(null, '', '/');
+    if (action === 'new') startNew();
+    else if (action === 'schedule') setView({ kind: 'schedule' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function startNew() {
     setBusy(true);
@@ -45,8 +58,21 @@ export default function Home() {
         <button className="brand linkish plain" onClick={back}>
           <Logo /> <span>OpenHuddle</span>
         </button>
-        <LanguagePicker />
+        <div className="topbar-right">
+          {pwa.canInstall && (
+            <button className="btn ghost small" onClick={pwa.install}>
+              {t('pwa.install')}
+            </button>
+          )}
+          {!pwa.canInstall && isIosSafari() && !isStandalone() && (
+            <button className="btn ghost small" onClick={() => setIosHint((v) => !v)} aria-expanded={iosHint}>
+              {t('pwa.install')}
+            </button>
+          )}
+          <LanguagePicker />
+        </div>
       </header>
+      {iosHint && <p className="install-hint" role="note">{t('pwa.iosHint')}</p>}
       <main className="home-main">
         {view.kind === 'schedule' && <Schedule onDone={back} />}
         {view.kind === 'invite' && <InviteCard meeting={view.meeting} onDone={back} />}

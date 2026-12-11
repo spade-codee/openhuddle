@@ -93,7 +93,8 @@
     "record": "Grabar esta reunión",
     "startRecording": "Iniciar grabación",
     "leave": "Salir",
-    "leaveLabel": "Salir de la reunión"
+    "leaveLabel": "Salir de la reunión",
+    "more": "Más"
   },
   "devices": {
     "microphone": "Micrófono",
@@ -347,5 +348,9 @@
     "usingStandard": "{{message}} Se usará el modo Estándar.",
     "noise": "No se pudo cambiar la eliminación de ruido.",
     "noNoise": "La eliminación de ruido no está disponible en este navegador."
+  },
+  "pwa": {
+    "install": "Instalar app",
+    "iosHint": "Para instalar: toca el botón Compartir en Safari y luego «Añadir a pantalla de inicio»."
   }
 }

@@ -503,3 +503,28 @@ span.chip { cursor: default; }
 .topbar { justify-content: space-between; gap: 12px; }
 .lang-picker { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .9rem; }
 .lang-picker select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+
+/* Installable app (PWA): safe areas on notched phones, install button */
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.install-hint { margin: 0 auto; max-width: 560px; padding: 10px 14px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-size: .9rem; text-align: center; }
+.topbar, .meeting-header { padding-top: max(12px, env(safe-area-inset-top)); padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.controls { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+
+/* Control bar on phones: core buttons stay, the rest open from "More" */
+.more-btn { display: none; }
+.more-actions { display: contents; }
+@media (max-width: 640px) {
+  .controls { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .controls .round { width: 46px; height: 46px; flex-shrink: 0; }
+  .controls .leave { font-size: 0; gap: 0; padding: 0 14px; height: 46px; margin-left: 2px; }
+  .controls .leave svg { width: 20px; height: 20px; }
+  .more-btn { display: grid; }
+  .more-actions { display: none; }
+  .more-actions.open {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: absolute; bottom: calc(100% + 6px); left: 8px; right: 8px; z-index: 30;
+    padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
+  }
+  .more-actions.open .round { width: auto; height: 52px; border-radius: 12px; justify-content: flex-start; gap: 10px; padding: 0 12px; display: flex; align-items: center; }
+  .more-actions.open .round::after { content: attr(aria-label); font-size: .86rem; text-align: left; line-height: 1.2; position: relative; z-index: 1; }
+  .home-actions .join-form { min-width: 0; flex-basis: 100%; }
+}
