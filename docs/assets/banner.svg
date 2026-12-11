@@ -1,31 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="OpenHuddle: open-source video meetings you host yourself">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b0d12"/><stop offset="1" stop-color="#141a2a"/></linearGradient>
-    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a80ff"/><stop offset="1" stop-color="#2450d8"/></linearGradient>
-    <radialGradient id="glow" cx="0.78" cy="0.45" r="0.5"><stop offset="0" stop-color="#2f6bff" stop-opacity=".35"/><stop offset="1" stop-color="#2f6bff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0c0b0d"/><stop offset="1" stop-color="#1f1412"/></linearGradient>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#f0444c"/></linearGradient>
+    <radialGradient id="glow" cx="0.78" cy="0.45" r="0.5"><stop offset="0" stop-color="#f25a3e" stop-opacity=".28"/><stop offset="1" stop-color="#f25a3e" stop-opacity="0"/></radialGradient>
   </defs>
   <rect width="1280" height="400" fill="url(#bg)"/>
   <rect width="1280" height="400" fill="url(#glow)"/>
   <g transform="translate(80,118)">
-    <rect width="88" height="88" rx="22" fill="url(#lg)"/>
-    <rect x="16.5" y="27.5" width="38.5" height="33" rx="8" fill="#fff"/>
-    <path d="M57.8 38.5l13.7-8.2v27.5l-13.7-8.2z" fill="#fff"/>
+    <rect width="88" height="88" rx="25" fill="url(#lg)"/>
+    <g transform="scale(1.375)">
+      <circle cx="32" cy="32" r="7.5" fill="#fff"/>
+      <g fill="#fff" fill-opacity=".94"><circle cx="32" cy="13.5" r="5"/><circle cx="50.5" cy="32" r="5"/><circle cx="32" cy="50.5" r="5"/><circle cx="13.5" cy="32" r="5"/></g>
+      <g stroke="#fff" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M23.5 18.5a17 17 0 0 0-5 5"/><path d="M45.5 23.5a17 17 0 0 0-5-5"/><path d="M40.5 45.5a17 17 0 0 0 5-5"/><path d="M18.5 40.5a17 17 0 0 0 5 5"/></g>
+    </g>
   </g>
-  <text x="196" y="182" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" font-size="64" font-weight="800" fill="#eef1f6" letter-spacing="-1.5">OpenHuddle</text>
-  <text x="198" y="226" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" font-size="24" fill="#9aa3b2">Video meetings that belong to you.</text>
-  <text x="198" y="262" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" font-size="18" fill="#6f7888">Open source · Self-hosted · Web + desktop · Powered by LiveKit</text>
+  <text x="196" y="182" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" font-size="64" font-weight="800" fill="#f3f1ee" letter-spacing="-1.5">OpenHuddle</text>
+  <text x="198" y="226" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" font-size="24" fill="#b3aca6">Video meetings that belong to you.</text>
+  <text x="198" y="262" font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" font-size="18" fill="#857d77">Open source · Self-hosted · Web + desktop · Powered by LiveKit</text>
   <!-- mini gallery -->
   <g transform="translate(820,78)">
-    <rect width="380" height="244" rx="18" fill="#171a21" stroke="#2a2f3a"/>
+    <rect width="380" height="244" rx="18" fill="#17171b" stroke="#2e2e35"/>
     <g font-family="Inter, -apple-system, Segoe UI, Roboto, sans-serif" font-weight="700" font-size="20" fill="#fff" text-anchor="middle">
-      <rect x="16" y="16" width="168" height="98" rx="12" fill="#1f232c" stroke="#3dd68c" stroke-width="3"/>
+      <rect x="16" y="16" width="168" height="98" rx="12" fill="#212126" stroke="#3dd68c" stroke-width="3"/>
       <circle cx="100" cy="65" r="26" fill="hsl(210 45% 38%)"/><text x="100" y="72">AL</text>
-      <rect x="196" y="16" width="168" height="98" rx="12" fill="#1f232c"/>
+      <rect x="196" y="16" width="168" height="98" rx="12" fill="#212126"/>
       <circle cx="280" cy="65" r="26" fill="hsl(330 45% 38%)"/><text x="280" y="72">GH</text>
-      <rect x="16" y="126" width="168" height="98" rx="12" fill="#1f232c" stroke="#f5b83d" stroke-width="3"/>
+      <rect x="16" y="126" width="168" height="98" rx="12" fill="#212126" stroke="#f5b83d" stroke-width="3"/>
       <circle cx="100" cy="175" r="26" fill="hsl(150 45% 33%)"/><text x="100" y="182">KJ</text>
       <text x="40" y="152" font-size="20">✋</text>
-      <rect x="196" y="126" width="168" height="98" rx="12" fill="#1f232c"/>
+      <rect x="196" y="126" width="168" height="98" rx="12" fill="#212126"/>
       <circle cx="280" cy="175" r="26" fill="hsl(30 50% 40%)"/><text x="280" y="182">MS</text>
     </g>
     <text x="334" y="104" font-size="28">🎉</text>

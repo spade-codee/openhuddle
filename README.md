@@ -6,7 +6,7 @@
   <a href="https://github.com/spade-codee/openhuddle/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/spade-codee/openhuddle/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://github.com/spade-codee/openhuddle/actions/workflows/e2e.yml"><img alt="E2E" src="https://github.com/spade-codee/openhuddle/actions/workflows/e2e.yml/badge.svg"></a>
   <a href="https://github.com/spade-codee/openhuddle/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/spade-codee/openhuddle?style=flat&color=f5b83d"></a>
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2f6bff"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-cf4517"></a>
   <img alt="Web + Desktop" src="https://img.shields.io/badge/platforms-web%20%C2%B7%20macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-3dd68c">
   <img alt="Powered by LiveKit" src="https://img.shields.io/badge/media-LiveKit%20SFU-f5b83d">
   <a href="CONTRIBUTING.md"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-ff8a8d"></a>
