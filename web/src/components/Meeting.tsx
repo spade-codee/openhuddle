@@ -1,24 +1,26 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
 import { useEffect, useRef, useState } from 'react';
 import { LiveKitRoom, RoomAudioRenderer, useChat, useConnectionState, useParticipants } from '@livekit/components-react';
-import { ConnectionState, RoomOptions, VideoPresets } from 'livekit-client';
+import { ConnectionState, DisconnectReason, RoomOptions, VideoPresets } from 'livekit-client';
 import { JoinChoices, fetchToken, livekitUrl, meetingLink } from '../lib';
 import Grid from './Grid';
 import Controls from './Controls';
 import Chat from './Chat';
+import People from './People';
 import { LinkIcon, Logo, UsersIcon } from './Icons';
 
-type Props = { room: string; choices: JoinChoices; onLeave: () => void };
+type Props = { room: string; choices: JoinChoices; onLeave: (message?: string) => void };
+type Side = 'chat' | 'people' | null;
 
 export default function Meeting({ room, choices, onLeave }: Props) {
-  const [conn, setConn] = useState<{ token: string; url: string } | null>(null);
+  const [conn, setConn] = useState<{ token: string; url: string; host: boolean } | null>(null);
   const [error, setError] = useState('');
   const everConnected = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     Promise.all([fetchToken(room, choices.name), livekitUrl()])
-      .then(([token, url]) => !cancelled && setConn({ token, url }))
+      .then(([{ token, host }, url]) => !cancelled && setConn({ token, url, host }))
       .catch((e: Error) => !cancelled && setError(e.message || 'Could not join the meeting.'));
     return () => {
       cancelled = true;
@@ -30,7 +32,7 @@ export default function Meeting({ room, choices, onLeave }: Props) {
       <div className="center-screen">
         <h2>Couldn't join</h2>
         <p className="error">{error}</p>
-        <button className="btn primary" onClick={onLeave}>
+        <button className="btn primary" onClick={() => onLeave()}>
           Back
         </button>
       </div>
@@ -56,25 +58,31 @@ export default function Meeting({ room, choices, onLeave }: Props) {
       video={choices.videoEnabled}
       options={options}
       onConnected={() => (everConnected.current = true)}
-      onDisconnected={() => {
+      onDisconnected={(reason) => {
         // A disconnect before we ever connected means the media server was unreachable.
-        if (everConnected.current) onLeave();
-        else setError(`Couldn't connect to the media server at ${conn.url}. Is LiveKit running?`);
+        if (everConnected.current) {
+          if (reason === DisconnectReason.PARTICIPANT_REMOVED) onLeave('The host removed you from the meeting.');
+          else if (reason === DisconnectReason.ROOM_DELETED) onLeave('The meeting has ended.');
+          else if (reason === DisconnectReason.DUPLICATE_IDENTITY) onLeave('You joined from another tab or device.');
+          else onLeave();
+        } else setError(`Couldn't connect to the media server at ${conn.url}. Is LiveKit running?`);
       }}
       onError={(e) => console.error('[openhuddle]', e)}
       onMediaDeviceFailure={() => console.warn('[openhuddle] camera or microphone unavailable')}
     >
-      <MeetingBody room={room} />
+      <MeetingBody room={room} token={conn.token} isHost={conn.host} />
       <RoomAudioRenderer />
     </LiveKitRoom>
   );
 }
 
 // Lives for the whole call so chat history survives opening/closing the panel.
-function MeetingBody({ room }: { room: string }) {
+function MeetingBody({ room, token, isHost }: { room: string; token: string; isHost: boolean }) {
   const { chatMessages, send, isSending } = useChat();
-  const [chatOpen, setChatOpen] = useState(false);
+  const [side, setSide] = useState<Side>(null);
+  const chatOpen = side === 'chat';
   const [seen, setSeen] = useState(0);
+  const toggle = (s: Side) => setSide((cur) => (cur === s ? null : s));
 
   useEffect(() => {
     if (chatOpen) setSeen(chatMessages.length);
@@ -83,18 +91,20 @@ function MeetingBody({ room }: { room: string }) {
 
   return (
     <>
-      <MeetingHeader room={room} />
+      <MeetingHeader room={room} isHost={isHost} peopleOpen={side === 'people'} onPeople={() => toggle('people')} />
       <ConnectionBanner />
       <div className="stage">
         <Grid />
-        {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setChatOpen(false)} />}
+        {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} />}
+        {side === 'people' && <People token={token} isHost={isHost} onClose={() => setSide(null)} />}
       </div>
-      <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => setChatOpen((o) => !o)} />
+      <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => toggle('chat')} />
     </>
   );
 }
 
-function MeetingHeader({ room }: { room: string }) {
+function MeetingHeader(props: { room: string; isHost: boolean; peopleOpen: boolean; onPeople: () => void }) {
+  const { room, isHost, peopleOpen, onPeople } = props;
   const participants = useParticipants();
   const [copied, setCopied] = useState(false);
 
@@ -112,14 +122,15 @@ function MeetingHeader({ room }: { room: string }) {
     <header className="meeting-header">
       <div className="brand small">
         <Logo size={22} /> <code>{room}</code>
+        {isHost && <span className="tag">You're the host</span>}
       </div>
       <div className="header-right">
         <button className="chip" onClick={copy} title="Copy meeting link">
           <LinkIcon size={16} /> {copied ? 'Link copied' : 'Copy invite link'}
         </button>
-        <span className="chip" title="People in this meeting">
+        <button className={`chip ${peopleOpen ? 'on' : ''}`} onClick={onPeople} title="People in this meeting" aria-pressed={peopleOpen}>
           <UsersIcon size={16} /> {participants.length}
-        </span>
+        </button>
       </div>
     </header>
   );

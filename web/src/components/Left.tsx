@@ -1,9 +1,9 @@
 import { navigate } from '../lib';
 
-export default function Left({ room, onRejoin }: { room: string; onRejoin: () => void }) {
+export default function Left({ room, message, onRejoin }: { room: string; message?: string; onRejoin: () => void }) {
   return (
     <div className="center-screen">
-      <h2>You left the meeting</h2>
+      <h2>{message || 'You left the meeting'}</h2>
       <p className="muted">
         Meeting <code>{room}</code>
       </p>
