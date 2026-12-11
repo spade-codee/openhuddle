@@ -49,7 +49,7 @@
 - **Shared whiteboard** (Excalidraw) that everyone can draw on, with late joiners seeing the full board; hosts can limit drawing, clear it, or save a PNG
 - **Emoji reactions** 👍 👏 😂 😮 ❤️ 🎉 that float over the call
 - **Background blur and virtual backgrounds**, processed on your device
-- **Background noise removal** (RNNoise, on your device): keyboards, fans and chatter filtered out
+- **Background noise removal** on your device: *Standard* (RNNoise, self-hosted) or *Enhanced* ([DeepFilterNet3](https://github.com/Rikorose/DeepFilterNet) via [longpipe](https://github.com/sb2702/longpipe)) for keyboards, fans and chatter
 - Keyboard shortcuts: ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
 
 </td>
@@ -164,6 +164,7 @@ Recordings land in `deploy/recordings/`. Hosts download them from **People → R
 | `RECORDINGS_DIR` | *(recording off)* | Folder Egress writes MP4s to, as seen by the app server |
 | `EGRESS_OUT_DIR` | `/out` | The same folder as seen by the Egress container |
 | `PORT` | `3000` | App server port |
+| `VITE_LONGPIPE_WEIGHTS_URL` | *(longpipe CDN)* | Build-time. Where the *Enhanced* noise model files are served from. To self-host, copy `dfn.wasm`, `dfn_weights.pack` and `rnnoise.wasm` from `https://cdn.longpipe.dev/models/v/0.0.5/` into `web/public/longpipe/` and set this to `/longpipe/` |
 | `APP_DOMAIN` / `LIVEKIT_DOMAIN` | | Used by Caddy in `deploy/` |
 
 </details>
@@ -274,7 +275,7 @@ If OpenHuddle is useful to you, a star helps other people find it.
 
 ## 🙏 Built on
 
-[LiveKit](https://github.com/livekit/livekit) (SFU, client SDKs, Egress) · [LiveKit Components](https://github.com/livekit/components-js) · [MediaPipe](https://github.com/google-ai-edge/mediapipe) (background segmentation, via `@livekit/track-processors`) · [Excalidraw](https://github.com/excalidraw/excalidraw) · [RNNoise](https://github.com/xiph/rnnoise) (via [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor)) · [React](https://react.dev) · [Vite](https://vite.dev) · [Electron](https://www.electronjs.org) · [Caddy](https://caddyserver.com) · [Playwright](https://playwright.dev)
+[LiveKit](https://github.com/livekit/livekit) (SFU, client SDKs, Egress) · [LiveKit Components](https://github.com/livekit/components-js) · [MediaPipe](https://github.com/google-ai-edge/mediapipe) (background segmentation, via `@livekit/track-processors`) · [Excalidraw](https://github.com/excalidraw/excalidraw) · [RNNoise](https://github.com/xiph/rnnoise) (via [web-noise-suppressor](https://github.com/sapphi-red/web-noise-suppressor)) · [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet) (via [longpipe](https://github.com/sb2702/longpipe)) · [React](https://react.dev) · [Vite](https://vite.dev) · [Electron](https://www.electronjs.org) · [Caddy](https://caddyserver.com) · [Playwright](https://playwright.dev)
 
 ## 📄 License
 
