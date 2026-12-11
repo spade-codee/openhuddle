@@ -14,6 +14,8 @@
 //
 // Participant API (Authorization: Bearer <your LiveKit token>)
 //   POST /api/me/hand           -> { raised }              raise / lower your hand
+//   GET  /api/me/breakout       -> your breakout assignment { id, name, open, closeAt }
+//   POST /api/me/breakout-token -> { id }                  token for your breakout room (hosts: any room)
 //
 // Host API (Authorization: Bearer <the host's LiveKit token>)
 //   GET  /api/host/status       -> { locked, waitingRoom, passcode, lobby: [{ id, name, since }] }
@@ -23,6 +25,12 @@
 //   GET  /api/host/recording    -> { available, active, recordings: [{ file, size, created, url }] }
 //   POST /api/host/record       -> { on }                  start/stop cloud recording (LiveKit Egress)
 //   POST /api/host/cohost       -> { identity, on }        (meeting owner only) share host powers
+//   GET  /api/host/breakouts    -> setup, assignments and live head-counts
+//   POST /api/host/breakouts    -> { rooms: [{ name }], assign: { identity: 'b1' } }
+//   POST /api/host/breakouts/open | /close { seconds } | /broadcast { text }
+//
+// Breakout rooms are ordinary LiveKit rooms named <meeting>--b1, --b2, … Their tokens are only
+// issued while rooms are open, and only for your assigned room (hosts may visit any).
 //
 // "Host" routes accept the meeting owner (host key) and co-hosts. Co-hosts can't mute, remove,
 // or lower the hand of the owner, and can't appoint other co-hosts.
@@ -41,7 +49,7 @@ import express from 'express';
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { existsSync, promises as fsp } from 'node:fs';
 import path from 'node:path';
-import { AccessToken, EncodedFileOutput, TokenVerifier, TrackSource } from 'livekit-server-sdk';
+import { AccessToken, DataPacket_Kind, EncodedFileOutput, TokenVerifier, TrackSource } from 'livekit-server-sdk';
 import { RoomStore } from './rooms.js';
 
 export const ROOM_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
@@ -100,16 +108,16 @@ export function createApp({
 }) {
   const verifier = new TokenVerifier(apiKey, apiSecret);
 
-  async function issueToken(room, name, isHost) {
+  async function issueToken(room, name, isHost, { identity: fixedIdentity, extra } = {}) {
     // identity must be unique per participant; display name can repeat
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 20) || 'guest';
-    const identity = `${slug}-${randomBytes(3).toString('hex')}`;
+    const identity = fixedIdentity || `${slug}-${randomBytes(3).toString('hex')}`;
     const at = new AccessToken(apiKey, apiSecret, {
       identity,
       name,
       ttl: '6h',
       // Set by the server only: participants can't change their own metadata.
-      metadata: JSON.stringify({ host: isHost }),
+      metadata: JSON.stringify({ host: isHost, ...extra }),
     });
     at.addGrant({ room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true });
     return { token: await at.toJwt(), identity, room, host: isHost };
@@ -235,7 +243,11 @@ export function createApp({
     if (hostOnly && !owner && !store.isCoHost(room, claims.sub)) {
       return res.status(403).json({ error: 'Only the host can do that.' });
     }
-    req.hostCtx = { room, identity: claims.sub, owner };
+    if (room.includes('--')) {
+      // Inside a breakout room, the meeting's owner keeps host powers there; nobody else does.
+      if (hostOnly && !owner) return res.status(403).json({ error: 'Only the host can do that.' });
+    }
+    req.hostCtx = { room, identity: claims.sub, owner, name: claims.name || claims.sub };
     next();
   };
 
@@ -265,6 +277,37 @@ export function createApp({
       res.json({ raised });
     } catch (err) {
       fail(res, err, 'update your hand');
+    }
+  });
+
+  const breakoutRoomName = (room, id) => `${room}--${id}`;
+  const isBreakoutRoom = (room) => room.includes('--');
+
+  me.get('/breakout', (req, res) => {
+    if (isBreakoutRoom(req.hostCtx.room)) return res.status(400).json({ error: 'Use your main meeting token.' });
+    res.json(store.breakoutFor(req.hostCtx.room, req.hostCtx.identity) || { id: null, open: false });
+  });
+
+  me.post('/breakout-token', async (req, res) => {
+    const { room, identity, owner, name } = req.hostCtx;
+    if (isBreakoutRoom(room)) return res.status(400).json({ error: 'Use your main meeting token.' });
+    const b = store.breakouts(room);
+    if (!b?.open) return res.status(409).json({ error: 'Breakout rooms are not open.' });
+    const id = String(req.body?.id || '');
+    const target = b.rooms.find((x) => x.id === id);
+    if (!target) return res.status(404).json({ error: 'No such breakout room.' });
+    const canVisitAny = owner || store.isCoHost(room, identity);
+    if (!canVisitAny && b.assign[identity] !== id) return res.status(403).json({ error: "You're not assigned to that room." });
+    try {
+      // Same identity as in the main room, so people keep their name and co-host trail.
+      const t = await issueToken(breakoutRoomName(room, id), name, owner, {
+        identity,
+        extra: { breakout: { of: room, id, name: target.name } },
+      });
+      res.json({ ...t, breakout: { id, name: target.name, closeAt: b.closeAt } });
+    } catch (err) {
+      console.error('token error', err);
+      res.status(500).json({ error: 'Could not create a meeting token.' });
     }
   });
 
@@ -327,6 +370,107 @@ export function createApp({
     } catch (err) {
       fail(res, err, on ? 'make them a co-host' : 'remove them as co-host');
     }
+  });
+
+  // ---- breakout rooms (host) ----
+  const encoder = new TextEncoder();
+  const tellRooms = (names, payload) =>
+    Promise.allSettled(
+      names.map((n) => roomService.sendData(n, encoder.encode(JSON.stringify(payload)), DataPacket_Kind.RELIABLE, { topic: 'breakout' })),
+    );
+  // Shows each assigned person in the main room where they're going (participant attribute).
+  async function syncAssignments(room, b) {
+    let people = [];
+    try {
+      people = await roomService.listParticipants(room);
+    } catch {
+      return;
+    }
+    await Promise.allSettled(
+      people.map((p) => {
+        const want = b.open ? b.assign[p.identity] || '' : '';
+        if ((p.attributes?.breakout || '') === want) return null;
+        return roomService.updateParticipant(room, p.identity, { attributes: { breakout: want } });
+      }),
+    );
+  }
+  const notInBreakout = (req, res) => {
+    if (!isBreakoutRoom(req.hostCtx.room)) return false;
+    res.status(400).json({ error: 'Manage breakout rooms from the main meeting.' });
+    return true;
+  };
+
+  host.get('/breakouts', async (req, res) => {
+    if (notInBreakout(req, res)) return;
+    const b = store.breakouts(req.hostCtx.room);
+    if (!b) return res.json({ rooms: [], assign: {}, open: false, closeAt: null, counts: {} });
+    const counts = {};
+    if (roomService && b.open) {
+      await Promise.all(
+        b.rooms.map(async (r) => {
+          try {
+            counts[r.id] = (await roomService.listParticipants(breakoutRoomName(req.hostCtx.room, r.id))).length;
+          } catch {
+            counts[r.id] = 0;
+          }
+        }),
+      );
+    }
+    res.json({ ...b, counts });
+  });
+
+  host.post('/breakouts', async (req, res) => {
+    if (notInBreakout(req, res)) return;
+    if (req.hostCtx.room.length > 58) return res.status(400).json({ error: 'Meeting code is too long for breakout rooms.' });
+    try {
+      const b = store.setBreakouts(req.hostCtx.room, { rooms: req.body?.rooms, assign: req.body?.assign });
+      if (b.open && roomService) await syncAssignments(req.hostCtx.room, b);
+      res.json(b);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  host.post('/breakouts/open', async (req, res) => {
+    if (notInBreakout(req, res)) return;
+    if (needService(res)) return;
+    try {
+      const b = store.openBreakouts(req.hostCtx.room);
+      await syncAssignments(req.hostCtx.room, b);
+      res.json(b);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  host.post('/breakouts/close', async (req, res) => {
+    if (notInBreakout(req, res)) return;
+    if (needService(res)) return;
+    const room = req.hostCtx.room;
+    const seconds = Number.isFinite(Number(req.body?.seconds)) ? Number(req.body.seconds) : 60;
+    try {
+      const b = store.closeBreakouts(room, seconds);
+      await tellRooms(b.rooms.map((r) => breakoutRoomName(room, r.id)), { type: 'closing', closeAt: b.closeAt });
+      // Clear "you're assigned" prompts in the main room once the countdown ends.
+      setTimeout(() => {
+        const now = store.breakouts(room);
+        if (now && !now.open) syncAssignments(room, now).catch(() => {});
+      }, seconds * 1000 + 500).unref?.();
+      res.json(b);
+    } catch (err) {
+      res.status(400).json({ error: err.message });
+    }
+  });
+
+  host.post('/breakouts/broadcast', async (req, res) => {
+    if (notInBreakout(req, res)) return;
+    if (needService(res)) return;
+    const text = String(req.body?.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
+    if (!text) return res.status(400).json({ error: 'Type a message.' });
+    const b = store.breakouts(req.hostCtx.room);
+    if (!b?.open) return res.status(409).json({ error: 'Breakout rooms are not open.' });
+    await tellRooms(b.rooms.map((r) => breakoutRoomName(req.hostCtx.room, r.id)), { type: 'broadcast', text, from: req.hostCtx.name });
+    res.json({ sent: b.rooms.length });
   });
 
   // ---- recording ----

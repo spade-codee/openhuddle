@@ -15,6 +15,7 @@ import Grid, { Layout } from './Grid';
 import Controls from './Controls';
 import Chat from './Chat';
 import People from './People';
+import { BreakoutInfo, BreakoutPanel, GoTo, useBreakoutFlow } from './Breakouts';
 import { MeetingContext } from './MeetingContext';
 import { useHostSettings } from './useHostSettings';
 import { useRecording } from './useRecording';
@@ -22,7 +23,7 @@ import { Notices, ReactionLayer, useNotices, useReactions } from './Reactions';
 import { LinkIcon, Logo, UsersIcon } from './Icons';
 
 type Props = { room: string; choices: JoinChoices; onLeave: (message?: string) => void };
-type Side = 'chat' | 'people' | null;
+type Side = 'chat' | 'people' | 'breakouts' | null;
 
 type Conn = { token: string; url: string; host: boolean };
 type Gate =
@@ -37,6 +38,18 @@ const LOBBY_POLL_MS = 2000;
 export default function Meeting({ room, choices, onLeave }: Props) {
   const [gate, setGate] = useState<Gate>({ step: 'fetching' });
   const everConnected = useRef(false);
+  // Which room we're in: the main meeting, or a breakout room (with its own token).
+  const [active, setActive] = useState<{ token: string; breakout: BreakoutInfo | null } | null>(null);
+  const [media, setMedia] = useState({ audio: choices.audioEnabled, video: choices.videoEnabled });
+  const switching = useRef(false);
+  const goTo = useCallback(
+    (next: { token: string; breakout: BreakoutInfo | null }, m?: { audio: boolean; video: boolean }) => {
+      switching.current = true;
+      if (m) setMedia(m);
+      setActive(next);
+    },
+    [],
+  );
 
   // Ask for a token; handles passcode prompts and the waiting room.
   const request = useCallback(
@@ -144,6 +157,7 @@ export default function Meeting({ room, choices, onLeave }: Props) {
   }
   if (gate.step !== 'ready') return <div className="center-screen muted">Joining {room}…</div>;
   const conn = gate.conn;
+  const act = active ?? { token: conn.token, breakout: null };
 
   const options: RoomOptions = {
     adaptiveStream: true, // only download the resolution each tile actually needs
@@ -155,15 +169,21 @@ export default function Meeting({ room, choices, onLeave }: Props) {
 
   return (
     <LiveKitRoom
+      key={act.token}
       className="meeting"
       serverUrl={conn.url}
-      token={conn.token}
+      token={act.token}
       connect
-      audio={choices.audioEnabled}
-      video={choices.videoEnabled}
+      audio={media.audio}
+      video={media.video}
       options={options}
-      onConnected={() => (everConnected.current = true)}
+      onConnected={() => {
+        everConnected.current = true;
+        switching.current = false;
+      }}
       onDisconnected={(reason) => {
+        // Moving between the main room and a breakout room isn't leaving.
+        if (switching.current) return;
         // A disconnect before we ever connected means the media server was unreachable.
         if (everConnected.current) {
           if (reason === DisconnectReason.PARTICIPANT_REMOVED) onLeave('The host removed you from the meeting.');
@@ -175,8 +195,8 @@ export default function Meeting({ room, choices, onLeave }: Props) {
       onError={(e) => console.error('[openhuddle]', e)}
       onMediaDeviceFailure={() => console.warn('[openhuddle] camera or microphone unavailable')}
     >
-      <MeetingContext.Provider value={{ room, token: conn.token, isHost: conn.host }}>
-        <MeetingBody room={room} token={conn.token} isHost={conn.host} />
+      <MeetingContext.Provider value={{ room, token: act.token, isHost: conn.host }}>
+        <MeetingBody room={room} token={act.token} mainToken={conn.token} isHost={conn.host} breakout={act.breakout} goTo={goTo} />
       </MeetingContext.Provider>
       <RoomAudioRenderer />
     </LiveKitRoom>
@@ -184,7 +204,15 @@ export default function Meeting({ room, choices, onLeave }: Props) {
 }
 
 // Lives for the whole call so chat history survives opening/closing the panel.
-function MeetingBody({ room, token, isHost: isOwner }: { room: string; token: string; isHost: boolean }) {
+function MeetingBody(props: {
+  room: string;
+  token: string;
+  mainToken: string;
+  isHost: boolean;
+  breakout: BreakoutInfo | null;
+  goTo: (next: { token: string; breakout: BreakoutInfo | null }, m?: { audio: boolean; video: boolean }) => void;
+}) {
+  const { room, token, mainToken, isHost: isOwner, breakout, goTo } = props;
   // Host powers: the meeting owner, or anyone the owner made a co-host (live, via participant attributes).
   const { localParticipant } = useLocalParticipant();
   const isCoHost = !!useParticipantAttribute('cohost', { participant: localParticipant });
@@ -200,6 +228,13 @@ function MeetingBody({ room, token, isHost: isOwner }: { room: string; token: st
     push(names.length === 1 ? `🚪 ${names[0]} is waiting to join` : `🚪 ${names.length} people are waiting to join`, 6000),
   );
   const waiting = host.settings?.lobby.length ?? 0;
+
+  // Keep mic/camera as they are when moving between rooms.
+  const move = useCallback<GoTo>(
+    (next) => goTo(next, { audio: localParticipant.isMicrophoneEnabled, video: localParticipant.isCameraEnabled }),
+    [goTo, localParticipant],
+  );
+  const flow = useBreakoutFlow({ mainToken, breakout, goTo: move, notify: push });
 
   // Tell people when they gain or lose co-host powers.
   const prevCo = useRef(isCoHost);
@@ -239,6 +274,7 @@ function MeetingBody({ room, token, isHost: isOwner }: { room: string; token: st
         </button>
       )}
       <ConnectionBanner />
+      {flow.ui}
       <div className="stage">
         <div className="stage-main">
           <Grid layout={layout} />
@@ -246,9 +282,17 @@ function MeetingBody({ room, token, isHost: isOwner }: { room: string; token: st
           <Notices notices={notices} />
         </div>
         {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} />}
+        {side === 'breakouts' && isHost && !breakout && <BreakoutPanel mainToken={mainToken} goTo={move} onClose={() => setSide(null)} />}
         {side === 'people' && <People token={token} isHost={isHost} isOwner={isOwner} host={host} recording={recording} onClose={() => setSide(null)} />}
       </div>
-      <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => toggle('chat')} onReact={react} recording={recording} />
+      <Controls
+        chatOpen={chatOpen}
+        unread={unread}
+        onToggleChat={() => toggle('chat')}
+        onReact={react}
+        recording={recording}
+        breakouts={isHost && !breakout ? { open: side === 'breakouts', toggle: () => toggle('breakouts') } : null}
+      />
     </>
   );
 }

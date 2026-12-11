@@ -103,3 +103,11 @@ export const RecordIcon = ({ size }: P) => (
     <circle cx="12" cy="12" r="4" fill="currentColor" />
   </svg>
 );
+export const BreakoutIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <rect x="3" y="3" width="7.5" height="7.5" rx="1.5" />
+    <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" />
+    <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" />
+    <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" />
+  </svg>
+);
