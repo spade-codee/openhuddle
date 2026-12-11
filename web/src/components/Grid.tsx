@@ -13,10 +13,11 @@ import {
   useParticipantAttributes,
   useRoomContext,
   useTracks,
+  useConnectionQualityIndicator,
 } from '@livekit/components-react';
-import { Participant, RoomEvent, Track } from 'livekit-client';
+import { ConnectionQuality, Participant, RoomEvent, Track } from 'livekit-client';
 import { colorFor, handRaisedAt, initials, isHostMetadata } from '../lib';
-import { MicOffIcon, ScreenIcon } from './Icons';
+import { MicOffIcon, ScreenIcon, SignalIcon } from './Icons';
 
 const GAP = 10;
 const MIN_TILE_W = 180;
@@ -185,6 +186,8 @@ function Tile({ trackRef, width, fit, pinned, onPin }: TileProps) {
   const { attributes } = useParticipantAttributes({ participant: p });
   const handUp = !isScreen && handRaisedAt(attributes) > 0;
   const name = p.name || p.identity;
+  const { quality } = useConnectionQualityIndicator({ participant: p });
+  const weak = !isScreen && (quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost);
   const showVideo = isTrackReference(trackRef) && !videoMuted;
 
   return (
@@ -220,6 +223,11 @@ function Tile({ trackRef, width, fit, pinned, onPin }: TileProps) {
         </div>
       )}
       <div className="nameplate">
+        {weak && (
+          <span className={`net-weak ${quality}`} title={quality === ConnectionQuality.Lost ? t('grid.netLost') : t('grid.netPoor')} aria-label={quality === ConnectionQuality.Lost ? t('grid.netLost') : t('grid.netPoor')}>
+            <SignalIcon size={14} />
+          </span>
+        )}
         {isScreen ? (
           <span className="screen-label" aria-hidden>
             <ScreenIcon size={14} />

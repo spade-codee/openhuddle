@@ -94,7 +94,10 @@
     "startRecording": "Iniciar gravação",
     "leave": "Sair",
     "leaveLabel": "Sair da reunião",
-    "more": "Mais"
+    "more": "Mais",
+    "endForAll": "Encerrar a reunião para todos",
+    "endConfirm": "Todos serão desconectados e as salas simultâneas serão fechadas.",
+    "ending": "Encerrando…"
   },
   "devices": {
     "microphone": "Microfone",
@@ -253,7 +256,9 @@
     "admit": "Admitir",
     "deny": "Recusar",
     "download": "Baixar",
-    "confirm": "Confirmar"
+    "confirm": "Confirmar",
+    "rename": "Renomear",
+    "save": "Salvar"
   },
   "grid": {
     "pages": "Páginas da galeria",
@@ -268,7 +273,9 @@
     "handRaised": "Mão levantada",
     "yourScreen": "Sua tela",
     "theirScreen": "Tela de {{name}}",
-    "nameYou": "{{name}} (você)"
+    "nameYou": "{{name}} (você)",
+    "netPoor": "Conexão fraca",
+    "netLost": "Conexão perdida"
   },
   "notices": {
     "hand": "✋ {{name}} levantou a mão",
