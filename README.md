@@ -91,6 +91,11 @@
 
 ## 📸 Screenshots
 
+<p align="center">
+  <img src="docs/assets/captions-demo.gif" alt="Animation: live captions appear word by word as Ada and then Grace speak in a six-person meeting" width="80%">
+  <br><sub>Live captions, generated on each speaker's own device</sub>
+</p>
+
 | | |
 |---|---|
 | <img src="docs/screenshots/meeting-host-controls.png" alt="Gallery view with the host's People panel: lock, waiting room, passcode, waiting queue, co-host badge"> | <img src="docs/screenshots/home.png" alt="Home screen with New meeting, Schedule, Join and an Upcoming meetings list"> |
@@ -99,6 +104,8 @@
 | **Pre-join**: check your mic and camera first | **Schedule**: invitation + calendar links |
 | <img src="docs/screenshots/waiting-room.png" alt="Waiting for the host to let you in"> | <img src="docs/screenshots/desktop-screen-picker.png" alt="Desktop app screen and window picker with thumbnails"> |
 | **Waiting room**: guests join when admitted | **Desktop**: pick a screen or a single window |
+| <img src="docs/screenshots/live-captions.png" alt="Gallery view with live caption lines from two speakers over the bottom of the stage and the CC button on"> | <img src="docs/screenshots/audio-captions-settings.png" alt="Settings with noise removal set to Enhanced (DeepFilterNet3), the Caption my voice for others switch and a Download transcript button"> |
+| **Live captions**: on-device Whisper, nothing sent to the cloud | **Settings**: Enhanced noise removal, captions, transcript download |
 
 <sub>In-call screenshots use sample participants; everything else is the running app.</sub>
 
