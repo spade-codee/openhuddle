@@ -27,7 +27,7 @@ Run `livekit-server --dev --bind 0.0.0.0`, `npm run dev:server` and `npm run dev
 1. **Open an issue first** for anything bigger than a small fix, so we can agree on the approach.
 2. Create a branch: `feat/…`, `fix/…` or `docs/…`.
 3. **Add tests.** Anything the server enforces (permissions, validation) needs a test in `server/test/`. Server tests use a fake LiveKit, so no media server is needed.
-4. Check everything passes: `npm test --workspaces && npm run build`.
+4. Check everything passes: `npm test --workspaces && npm run build`, and `npx playwright install chromium && npm run e2e` for UI changes.
 5. Open a pull request using the template, and describe **how you tested** it. If a change needs a live call to verify, say so.
 
 ## Principles

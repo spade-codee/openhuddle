@@ -11,6 +11,30 @@ const path = require('node:path');
 
 const DEFAULT_URL = process.env.OPENHUDDLE_URL || 'http://localhost:3000';
 const { PROTOCOL, normalizeUrl, parseDeepLink } = require('./links');
+
+// Auto-updates from GitHub Releases (installed builds only; never in dev).
+let autoUpdater = null;
+try {
+  ({ autoUpdater } = require('electron-updater'));
+} catch {
+  /* not bundled, e.g. running from source without deps */
+}
+
+function checkForUpdates(manual = false) {
+  if (!autoUpdater || !app.isPackaged) {
+    if (manual) dialog.showMessageBox(win, { message: 'Updates are only available in installed builds.' });
+    return;
+  }
+  autoUpdater.autoDownload = true;
+  autoUpdater
+    .checkForUpdatesAndNotify()
+    .then((r) => {
+      if (manual && !r?.updateInfo?.version) dialog.showMessageBox(win, { message: "You're on the latest version." });
+    })
+    .catch((err) => {
+      if (manual) dialog.showMessageBox(win, { type: 'warning', message: "Couldn't check for updates.", detail: String(err?.message || err) });
+    });
+}
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
 
 function readSettings() {
@@ -212,6 +236,7 @@ function buildMenu() {
       submenu: [
         { label: 'Home', accelerator: 'CmdOrCtrl+Shift+H', click: () => openServer() },
         { label: 'Change Server…', click: () => showSettings('') },
+        { label: 'Check for Updates…', click: () => checkForUpdates(true) },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
@@ -275,6 +300,8 @@ if (!app.requestSingleInstanceLock()) {
     buildMenu();
     pendingLink = pendingLink || linkFromArgv(process.argv) || null;
     createWindow(pendingLink);
+    // Quietly check a few seconds after launch; installs on quit.
+    setTimeout(() => checkForUpdates(false), 5000);
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
