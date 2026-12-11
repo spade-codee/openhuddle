@@ -1,13 +1,14 @@
 // Participants panel. Everyone sees who's here; the host also gets mute / remove / mute all,
 // meeting security (lock, waiting room, passcode) and the waiting-room queue.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParticipants } from '@livekit/components-react';
 import { Participant, Track } from 'livekit-client';
 import { colorFor, handRaisedAt, hostCall, initials, isHostMetadata } from '../lib';
 import { MicIcon, MicOffIcon } from './Icons';
 import type { HostControls } from './useHostSettings';
+import { RecordingControls, formatSize } from './useRecording';
 
-type Props = { token: string; isHost: boolean; host: HostControls; onClose: () => void };
+type Props = { token: string; isHost: boolean; host: HostControls; recording: RecordingControls; onClose: () => void };
 
 function randomPasscode() {
   const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
@@ -28,11 +29,16 @@ function Toggle(p: { label: string; hint: string; checked: boolean; disabled?: b
   );
 }
 
-export default function People({ token, isHost, host, onClose }: Props) {
+export default function People({ token, isHost, host, recording, onClose }: Props) {
   const participants = useParticipants();
   const s = host.settings;
   const lobby = s?.lobby ?? [];
   const [pcDraft, setPcDraft] = useState('');
+  // Fresh download links each time the panel opens.
+  useEffect(() => {
+    if (isHost) recording.refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost]);
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
@@ -178,6 +184,25 @@ export default function People({ token, isHost, host, onClose }: Props) {
             </div>
           )}
         </>
+      )}
+      {isHost && recording.recordings.length > 0 && (
+        <details className="recordings">
+          <summary>Recordings ({recording.recordings.length})</summary>
+          <ul>
+            {recording.recordings.map((r) => (
+              <li key={r.file}>
+                <span>
+                  {new Date(r.created).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                  <small className="muted"> · {formatSize(r.size)}</small>
+                </span>
+                {/* Signed links expire after 15 minutes; reopening the panel refreshes them. */}
+                <a href={r.url} download onClick={() => setTimeout(recording.refresh, 500)}>
+                  Download
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
       {note && <p className="panel-note">{note}</p>}
 

@@ -1,7 +1,7 @@
 // Starts the OpenHuddle app server. All routes live in app.js.
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { RoomServiceClient } from 'livekit-server-sdk';
+import { EgressClient, RoomServiceClient } from 'livekit-server-sdk';
 import { createApp } from './app.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -12,6 +12,9 @@ const apiSecret = process.env.LIVEKIT_API_SECRET || 'secret';
 const publicUrl = process.env.LIVEKIT_PUBLIC_URL || '';
 // URL *this server* uses to call LiveKit's API for host controls.
 const apiUrl = process.env.LIVEKIT_API_URL || 'http://127.0.0.1:7880';
+// Recording (optional): needs the LiveKit Egress service. RECORDINGS_DIR is where its files land.
+const recordingsDir = process.env.RECORDINGS_DIR || '';
+const egressOutDir = process.env.EGRESS_OUT_DIR || '/out';
 
 if (apiSecret === 'secret' && process.env.NODE_ENV === 'production') {
   console.error('Refusing to start: set LIVEKIT_API_KEY and LIVEKIT_API_SECRET for production.');
@@ -25,9 +28,13 @@ const app = createApp({
   publicUrl,
   roomService: new RoomServiceClient(apiUrl, apiKey, apiSecret),
   webDist: path.resolve(here, '../../web/dist'),
+  egress: recordingsDir ? new EgressClient(apiUrl, apiKey, apiSecret) : undefined,
+  recordingsDir: recordingsDir || undefined,
+  egressOutDir,
 });
 
 app.listen(PORT, () => {
   console.log(`OpenHuddle server on http://localhost:${PORT}`);
   console.log(`LiveKit public URL: ${publicUrl || '(auto: ws://<page host>:7880)'}  ·  API: ${apiUrl}`);
+  console.log(`Recording: ${recordingsDir ? `on (files in ${recordingsDir})` : 'off (set RECORDINGS_DIR to enable)'}`);
 });

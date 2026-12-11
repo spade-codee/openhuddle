@@ -9,6 +9,7 @@ import Chat from './Chat';
 import People from './People';
 import { MeetingContext } from './MeetingContext';
 import { useHostSettings } from './useHostSettings';
+import { useRecording } from './useRecording';
 import { Notices, ReactionLayer, useNotices, useReactions } from './Reactions';
 import { LinkIcon, Logo, UsersIcon } from './Icons';
 
@@ -187,6 +188,7 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
     push(names.length === 1 ? `🚪 ${names[0]} is waiting to join` : `🚪 ${names.length} people are waiting to join`, 6000),
   );
   const waiting = host.settings?.lobby.length ?? 0;
+  const recording = useRecording(token, isHost);
   const [layout, setLayout] = useState<Layout>(prefs.get('layout') === 'speaker' ? 'speaker' : 'gallery');
   const chooseLayout = (l: Layout) => {
     setLayout(l);
@@ -205,6 +207,7 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
         isHost={isHost}
         passcode={host.settings?.passcode ?? null}
         waiting={waiting}
+        recording={recording.active}
         layout={layout}
         onLayout={chooseLayout}
         peopleOpen={side === 'people'}
@@ -223,9 +226,9 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
           <Notices notices={notices} />
         </div>
         {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} />}
-        {side === 'people' && <People token={token} isHost={isHost} host={host} onClose={() => setSide(null)} />}
+        {side === 'people' && <People token={token} isHost={isHost} host={host} recording={recording} onClose={() => setSide(null)} />}
       </div>
-      <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => toggle('chat')} onReact={react} />
+      <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => toggle('chat')} onReact={react} recording={recording} />
     </>
   );
 }
@@ -235,12 +238,13 @@ function MeetingHeader(props: {
   isHost: boolean;
   passcode: string | null;
   waiting: number;
+  recording: boolean;
   layout: Layout;
   onLayout: (l: Layout) => void;
   peopleOpen: boolean;
   onPeople: () => void;
 }) {
-  const { room, isHost, passcode, waiting, layout, onLayout, peopleOpen, onPeople } = props;
+  const { room, isHost, passcode, waiting, recording, layout, onLayout, peopleOpen, onPeople } = props;
   const participants = useParticipants();
   const [copied, setCopied] = useState(false);
 
@@ -259,6 +263,11 @@ function MeetingHeader(props: {
       <div className="brand small">
         <Logo size={22} /> <code>{room}</code>
         {isHost && <span className="tag">You're the host</span>}
+        {recording && (
+          <span className="rec" role="status" title="This meeting is being recorded">
+            REC
+          </span>
+        )}
       </div>
       <div className="header-right">
         <div className="seg" role="group" aria-label="Layout">

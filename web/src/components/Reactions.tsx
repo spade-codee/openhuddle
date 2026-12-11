@@ -91,10 +91,14 @@ export function useNotices() {
     const onJoin = (p: Participant) => small() && push(`${nameOf(p)} joined`);
     const onLeave = (p: Participant) => small() && push(`${nameOf(p)} left`);
 
+    // Everyone is told when recording starts or stops.
+    const onRec = (rec: boolean) => push(rec ? '🔴 This meeting is now being recorded' : 'Recording stopped', 6000);
+    room.on(RoomEvent.RecordingStatusChanged, onRec);
     room.on(RoomEvent.ParticipantAttributesChanged, onAttrs);
     room.on(RoomEvent.ParticipantConnected, onJoin);
     room.on(RoomEvent.ParticipantDisconnected, onLeave);
     return () => {
+      room.off(RoomEvent.RecordingStatusChanged, onRec);
       room.off(RoomEvent.ParticipantAttributesChanged, onAttrs);
       room.off(RoomEvent.ParticipantConnected, onJoin);
       room.off(RoomEvent.ParticipantDisconnected, onLeave);
