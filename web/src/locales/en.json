@@ -91,7 +91,10 @@
     "startRecording": "Start recording",
     "leave": "Leave",
     "leaveLabel": "Leave meeting",
-    "more": "More"
+    "more": "More",
+    "endForAll": "End meeting for all",
+    "endConfirm": "Everyone will be disconnected and breakout rooms will close.",
+    "ending": "Ending…"
   },
   "devices": {
     "microphone": "Microphone",
@@ -247,7 +250,9 @@
     "admit": "Admit",
     "deny": "Deny",
     "download": "Download",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "rename": "Rename",
+    "save": "Save"
   },
   "grid": {
     "pages": "Gallery pages",
@@ -262,7 +267,9 @@
     "handRaised": "Hand raised",
     "yourScreen": "Your screen",
     "theirScreen": "{{name}}'s screen",
-    "nameYou": "{{name}} (You)"
+    "nameYou": "{{name}} (You)",
+    "netPoor": "Weak connection",
+    "netLost": "Connection lost"
   },
   "notices": {
     "hand": "✋ {{name}} raised their hand",

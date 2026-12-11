@@ -155,3 +155,10 @@ export const MoreIcon = ({ size }: P) => (
     <circle cx="19" cy="12" r="1.6" fill="currentColor" />
   </svg>
 );
+
+export const SignalIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <path d="M4 20v-3M9 20v-7M14 20V9" />
+    <path d="M19 20V5" opacity=".35" />
+  </svg>
+);

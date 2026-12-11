@@ -14,6 +14,7 @@
 //
 // Participant API (Authorization: Bearer <your LiveKit token>)
 //   POST /api/me/hand           -> { raised }              raise / lower your hand
+//   POST /api/me/name           -> { name }                change your display name
 //   GET  /api/me/breakout       -> your breakout assignment { id, name, open, closeAt }
 //   POST /api/me/breakout-token -> { id }                  token for your breakout room (hosts: any room)
 //   GET  /api/me/polls          -> polls in this meeting with counts and your vote
@@ -48,12 +49,14 @@
 //   POST /api/host/mute         -> { identity, trackSid }  mute someone's microphone
 //   POST /api/host/mute-all     -> mute every microphone except the host's
 //   POST /api/host/remove       -> { identity }            remove someone from the meeting
+//   POST /api/host/end          -> {}                      end the meeting for everyone (owner only)
 //   POST /api/host/lock         -> { locked }              stop/allow new people joining
 //   POST /api/host/lower-hand   -> { identity }            lower someone's raised hand
 //   POST /api/host/lower-hands  -> lower every raised hand
 //
 // Hosts are whoever pressed "New meeting": they get a host key = HMAC(secret, room).
 // It's stateless (survives restarts) and can't be guessed without the API secret.
+import { rateLimit, securityHeaders } from './ratelimit.js';
 import express from 'express';
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { existsSync, promises as fsp } from 'node:fs';
@@ -106,6 +109,9 @@ function parseMetadata(raw) {
  * @param {string} [opts.recordingsDir] where Egress writes MP4s (as seen by this server)
  * @param {string} [opts.egressOutDir]  the same folder as seen by the Egress container
  */
+/** Requests per minute per client IP. Lobby polling is every 2 s, so 90 leaves headroom. */
+export const DEFAULT_LIMITS = { token: 30, newRoom: 20, lobby: 90 };
+
 export function createApp({
   apiKey,
   apiSecret,
@@ -118,6 +124,9 @@ export function createApp({
   egress,
   recordingsDir,
   egressOutDir = '/out',
+  limits = {},
+  trustProxy = 'loopback, linklocal, uniquelocal',
+  frameAncestors = "'self'",
 }) {
   const verifier = new TokenVerifier(apiKey, apiSecret);
 
@@ -138,6 +147,14 @@ export function createApp({
 
   const app = express();
   app.disable('x-powered-by');
+  // Behind Caddy/nginx/Docker the client IP comes from X-Forwarded-For; only trust private hops.
+  app.set('trust proxy', trustProxy);
+  app.use(securityHeaders({ frameAncestors }));
+  // Per-IP limits (requests per minute) on the public, unauthenticated endpoints. index.js sets the
+  // production defaults (DEFAULT_LIMITS); anything left out here isn't limited.
+  if (limits.token) app.use('/api/token', rateLimit({ limit: limits.token }));
+  if (limits.newRoom) app.use(['/api/new-room', '/api/schedule'], rateLimit({ limit: limits.newRoom }));
+  if (limits.lobby) app.use('/api/lobby', rateLimit({ limit: limits.lobby }));
   // Small bodies everywhere except whiteboard batches.
   app.use('/api/me/whiteboard/elements', express.json({ limit: '1mb' }));
   app.use(express.json({ limit: '4kb' }));
@@ -292,6 +309,19 @@ export function createApp({
       res.json({ raised });
     } catch (err) {
       fail(res, err, 'update your hand');
+    }
+  });
+
+  // Change your display name for everyone in the call.
+  me.post('/name', async (req, res) => {
+    const name = cleanName(req.body?.name);
+    if (!name) return res.status(400).json({ error: 'Enter a name.' });
+    if (needService(res)) return;
+    try {
+      await roomService.updateParticipant(req.hostCtx.room, req.hostCtx.identity, { name });
+      res.json({ name });
+    } catch (err) {
+      fail(res, err, 'change your name');
     }
   });
 
@@ -726,6 +756,21 @@ export function createApp({
     } catch (err) {
       fail(res, err, 'remove them');
     }
+  });
+
+  // End the meeting for everyone (owner only): closes the room and any breakout rooms.
+  host.post('/end', async (req, res) => {
+    if (!req.hostCtx.owner) return res.status(403).json({ error: 'Only the host can end the meeting for everyone.' });
+    if (needService(res)) return;
+    const main = isBreakoutRoom(req.hostCtx.room) ? req.hostCtx.room.split('--')[0] : req.hostCtx.room;
+    const rooms = [main, ...(store.breakouts(main)?.rooms ?? []).map((r) => breakoutRoomName(main, r.id))];
+    const results = await Promise.allSettled(rooms.map((r) => roomService.deleteRoom(r)));
+    if (results[0].status === 'rejected' && !/not found/i.test(String(results[0].reason?.message))) return fail(res, results[0].reason, 'end the meeting');
+    store.endMeeting(main);
+    polls.drop(main);
+    boards.clear(main);
+    boards.close(main);
+    res.json({ ok: true, rooms: rooms.length });
   });
 
   app.use('/api/me', me);

@@ -91,7 +91,10 @@
     "startRecording": "Aufnahme starten",
     "leave": "Verlassen",
     "leaveLabel": "Meeting verlassen",
-    "more": "Mehr"
+    "more": "Mehr",
+    "endForAll": "Meeting für alle beenden",
+    "endConfirm": "Alle werden getrennt und die Breakout-Räume werden geschlossen.",
+    "ending": "Wird beendet…"
   },
   "devices": {
     "microphone": "Mikrofon",
@@ -247,7 +250,9 @@
     "admit": "Einlassen",
     "deny": "Ablehnen",
     "download": "Herunterladen",
-    "confirm": "Bestätigen"
+    "confirm": "Bestätigen",
+    "rename": "Umbenennen",
+    "save": "Speichern"
   },
   "grid": {
     "pages": "Galerieseiten",
@@ -262,7 +267,9 @@
     "handRaised": "Hand gehoben",
     "yourScreen": "Dein Bildschirm",
     "theirScreen": "Bildschirm von {{name}}",
-    "nameYou": "{{name}} (du)"
+    "nameYou": "{{name}} (du)",
+    "netPoor": "Schwache Verbindung",
+    "netLost": "Verbindung verloren"
   },
   "notices": {
     "hand": "✋ {{name}} hat die Hand gehoben",

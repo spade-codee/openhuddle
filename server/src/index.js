@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { EgressClient, RoomServiceClient } from 'livekit-server-sdk';
-import { createApp } from './app.js';
+import { DEFAULT_LIMITS, createApp } from './app.js';
 import { RoomStore } from './rooms.js';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -59,6 +59,10 @@ const app = createApp({
   egress: recordingsDir ? new EgressClient(apiUrl, apiKey, apiSecret) : undefined,
   recordingsDir: recordingsDir || undefined,
   egressOutDir,
+  // RATE_LIMIT=off disables the per-IP limits (e.g. behind your own gateway).
+  limits: process.env.RATE_LIMIT === 'off' ? {} : DEFAULT_LIMITS,
+  trustProxy: process.env.TRUST_PROXY || undefined,
+  frameAncestors: process.env.FRAME_ANCESTORS || undefined,
 });
 
 app.listen(PORT, () => {

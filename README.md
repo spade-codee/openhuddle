@@ -178,6 +178,9 @@ Recordings land in `deploy/recordings/`. Hosts download them from **People → R
 | `RECORDINGS_DIR` | *(recording off)* | Folder Egress writes MP4s to, as seen by the app server |
 | `EGRESS_OUT_DIR` | `/out` | The same folder as seen by the Egress container |
 | `PORT` | `3000` | App server port |
+| `RATE_LIMIT` | *(on)* | Per-IP limits on joining (30/min), creating rooms (20/min) and waiting-room polling (90/min). Set to `off` if your own gateway already limits |
+| `TRUST_PROXY` | `loopback, linklocal, uniquelocal` | Which proxies' `X-Forwarded-For` to trust for the client IP ([Express syntax](https://expressjs.com/en/guide/behind-proxies.html)). The default fits Docker + Caddy |
+| `FRAME_ANCESTORS` | `'self'` | Who may embed OpenHuddle in an iframe (CSP `frame-ancestors`), e.g. `'self' https://intranet.example.com` |
 | `VITE_LONGPIPE_WEIGHTS_URL` | *(longpipe CDN)* | Build-time. Where the *Enhanced* noise model files are served from. To self-host, copy `dfn.wasm`, `dfn_weights.pack` and `rnnoise.wasm` from `https://cdn.longpipe.dev/models/v/0.0.5/` into `web/public/longpipe/` and set this to `/longpipe/` |
 | `VITE_CAPTIONS_MODEL` | `onnx-community/whisper-tiny.en` | Build-time. The Whisper model used for live captions, e.g. `onnx-community/whisper-base` for other languages |
 | `VITE_CAPTIONS_MODEL_HOST` | *(Hugging Face)* | Build-time. Serve the caption model files from your own server instead of huggingface.co (same folder layout) |

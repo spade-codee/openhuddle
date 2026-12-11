@@ -98,6 +98,17 @@ export class RoomStore {
     else r.coHosts.delete(identity);
   }
 
+  /** Meeting ended for everyone: drop co-hosts, the lobby (people waiting are told no) and breakouts.
+   *  Lock / waiting room / passcode stay, so the same link works next time. */
+  endMeeting(room) {
+    const r = this.#get(room);
+    if (!r) return;
+    r.coHosts.clear();
+    for (const e of r.lobby.values()) if (e.status === 'waiting') e.status = 'denied';
+    r.breakouts = undefined;
+    r.touched = this.now();
+  }
+
   isCoHost(room, identity) {
     return !!this.#get(room)?.coHosts.has(identity);
   }

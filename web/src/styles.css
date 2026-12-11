@@ -528,3 +528,16 @@ span.chip { cursor: default; }
   .more-actions.open .round::after { content: attr(aria-label); font-size: .86rem; text-align: left; line-height: 1.2; position: relative; z-index: 1; }
   .home-actions .join-form { min-width: 0; flex-basis: 100%; }
 }
+
+/* Leave menu (host): leave or end for everyone */
+.leave-wrap { position: relative; display: flex; }
+.leave-menu { position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 30; display: flex; flex-direction: column; gap: 8px; width: 240px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }
+.leave-menu .btn { width: 100%; justify-content: center; }
+.leave-menu p { margin: 0; }
+/* Rename yourself (People panel) */
+.rename { margin-left: 8px; font-size: .8rem; }
+.rename-form { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; flex-wrap: wrap; }
+.rename-form input { width: 140px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font: inherit; }
+/* Weak connection on a tile */
+.net-weak { display: inline-flex; color: #f5b83d; }
+.net-weak.lost { color: #ff8a8d; }

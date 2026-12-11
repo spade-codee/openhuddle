@@ -6,7 +6,7 @@ import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, use
 import { Track } from 'livekit-client';
 import { BreakoutIcon, CaptionsIcon, MoreIcon, PenIcon, PollIcon, CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, RecordIcon, ScreenIcon, SmileIcon } from './Icons';
 import type { RecordingControls } from './useRecording';
-import { apiCall } from '../lib';
+import { apiCall, hostCall } from '../lib';
 import { useMeeting } from './MeetingContext';
 import { REACTIONS } from './Reactions';
 import { BACKGROUNDS, blurSupported, thumbUrl, useBackgroundBlur } from './useBackgroundBlur';
@@ -35,7 +35,21 @@ type Props = {
 export default function Controls({ chatOpen, unread, onToggleChat, onReact, recording, breakouts, polls, whiteboard, captions }: Props) {
   const { t } = useTranslation();
   const room = useRoomContext();
-  const { token } = useMeeting();
+  const { token, isHost: isOwner } = useMeeting();
+  const [leaveMenu, setLeaveMenu] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [ending, setEnding] = useState(false);
+  async function endForAll() {
+    setEnding(true);
+    try {
+      await hostCall(token, 'end', {});
+      // The server closes the room; everyone (us included) is disconnected with "meeting ended".
+    } catch (e) {
+      setError((e as Error).message);
+      setEnding(false);
+      setLeaveMenu(false);
+    }
+  }
   const { localParticipant } = useLocalParticipant();
   const handUp = !!useParticipantAttribute('hand', { participant: localParticipant });
   const [handBusy, setHandBusy] = useState(false);
@@ -244,9 +258,41 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
         <GearIcon />
       </button>
       </div>
-      <button className="btn danger leave" onClick={() => room.disconnect()} aria-label={t('controls.leaveLabel')}>
-        <LeaveIcon /> {t('controls.leave')}
-      </button>
+      <div className="leave-wrap">
+        {leaveMenu && (
+          <div className="leave-menu" role="menu">
+            {!confirmEnd ? (
+              <>
+                <button role="menuitem" className="btn ghost" onClick={() => room.disconnect()}>
+                  {t('controls.leaveLabel')}
+                </button>
+                <button role="menuitem" className="btn danger" onClick={() => setConfirmEnd(true)}>
+                  {t('controls.endForAll')}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="muted small">{t('controls.endConfirm')}</p>
+                <button role="menuitem" className="btn danger" disabled={ending} onClick={endForAll}>
+                  {ending ? t('controls.ending') : t('controls.endForAll')}
+                </button>
+                <button role="menuitem" className="btn ghost" onClick={() => setConfirmEnd(false)}>
+                  {t('common.cancel')}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        <button
+          className="btn danger leave"
+          onClick={() => (isOwner ? (setLeaveMenu((v) => !v), setConfirmEnd(false)) : room.disconnect())}
+          aria-label={t('controls.leaveLabel')}
+          aria-haspopup={isOwner ? 'menu' : undefined}
+          aria-expanded={isOwner ? leaveMenu : undefined}
+        >
+          <LeaveIcon /> {t('controls.leave')}
+        </button>
+      </div>
     </footer>
   );
 }

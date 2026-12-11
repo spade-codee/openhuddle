@@ -26,4 +26,6 @@ All notable changes to this project are documented here. This project follows [S
 - Live captions and downloadable transcripts with on-device Whisper (closes #15)
 - Interface translations (French, Spanish, Portuguese, German) with a language picker (#19)
 - Installable web app (PWA): icons, offline start, app shortcuts, phone-sized control bar with a More menu
+- End meeting for all (host), rename yourself, weak-connection indicator on tiles
+- Server hardening: per-IP rate limits on public endpoints, security headers, trusted-proxy setting
 - Playwright end-to-end tests, release pipeline (desktop installers + GHCR image), desktop auto-update (#14)

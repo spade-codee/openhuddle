@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
 import { useParticipants } from '@livekit/components-react';
 import { Participant, Track } from 'livekit-client';
-import { colorFor, handRaisedAt, hostCall, initials, isHostMetadata } from '../lib';
+import { apiCall, colorFor, handRaisedAt, hostCall, initials, isHostMetadata, prefs } from '../lib';
 import { MicIcon, MicOffIcon } from './Icons';
 import type { HostControls } from './useHostSettings';
 import { RecordingControls, formatSize } from './useRecording';
@@ -235,6 +235,7 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
               <span className="person-name">
                 {name}
                 {p.isLocal && <span className="muted"> {t('people.youSuffix')}</span>}
+                {p.isLocal && <RenameSelf token={token} current={name} />}
                 {pHost && <span className="tag">{t('people.host')}</span>}
                 {!pHost && pCo && <span className="tag">{t('people.cohost')}</span>}
               </span>
@@ -310,5 +311,51 @@ export default function People({ token, isHost, isOwner, host, recording, onClos
         })}
       </ul>
     </aside>
+  );
+}
+
+function RenameSelf({ token, current }: { token: string; current: string }) {
+  const { t } = useTranslation();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(current);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (!editing)
+    return (
+      <button
+        className="linkish rename"
+        onClick={() => {
+          setDraft(current);
+          setError('');
+          setEditing(true);
+        }}
+      >
+        {t('people.rename')}
+      </button>
+    );
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = draft.trim();
+    if (!name || name === current) return setEditing(false);
+    setBusy(true);
+    setError('');
+    try {
+      await apiCall(token, 'me/name', { name });
+      prefs.set('name', name); // remembered for next time
+      setEditing(false);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form className="rename-form" onSubmit={save}>
+      <input autoFocus value={draft} maxLength={40} onChange={(e) => setDraft(e.target.value)} aria-label={t('prejoin.yourName')} onKeyDown={(e) => e.key === 'Escape' && setEditing(false)} />
+      <button className="btn primary small" type="submit" disabled={busy || !draft.trim()}>
+        {t('people.save')}
+      </button>
+      {error && <span className="error small">{error}</span>}
+    </form>
   );
 }
