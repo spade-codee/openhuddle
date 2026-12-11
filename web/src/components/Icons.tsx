@@ -140,3 +140,10 @@ export const PenIcon = ({ size }: P) => (
     <path d="M13.5 6.5l4 4" />
   </svg>
 );
+
+export const CaptionsIcon = ({ size }: P) => (
+  <svg {...base(size)}>
+    <rect x="3" y="5" width="18" height="14" rx="3" />
+    <path d="M10.5 10.2a2.2 2.2 0 1 0 0 3.6M17 10.2a2.2 2.2 0 1 0 0 3.6" />
+  </svg>
+);

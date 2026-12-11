@@ -50,6 +50,7 @@
 - **Emoji reactions** 👍 👏 😂 😮 ❤️ 🎉 that float over the call
 - **Background blur and virtual backgrounds**, processed on your device
 - **Background noise removal** on your device: *Standard* (RNNoise, self-hosted) or *Enhanced* ([DeepFilterNet3](https://github.com/Rikorose/DeepFilterNet) via [longpipe](https://github.com/sb2702/longpipe)) for keyboards, fans and chatter
+- **Live captions and transcripts**: each person's speech is turned into text by [Whisper](https://github.com/openai/whisper) on their own device ([transformers.js](https://github.com/huggingface/transformers.js), WebGPU or WebAssembly), so no audio goes to a cloud service. Download the transcript as a text file
 - Keyboard shortcuts: ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
 
 </td>
@@ -165,6 +166,8 @@ Recordings land in `deploy/recordings/`. Hosts download them from **People → R
 | `EGRESS_OUT_DIR` | `/out` | The same folder as seen by the Egress container |
 | `PORT` | `3000` | App server port |
 | `VITE_LONGPIPE_WEIGHTS_URL` | *(longpipe CDN)* | Build-time. Where the *Enhanced* noise model files are served from. To self-host, copy `dfn.wasm`, `dfn_weights.pack` and `rnnoise.wasm` from `https://cdn.longpipe.dev/models/v/0.0.5/` into `web/public/longpipe/` and set this to `/longpipe/` |
+| `VITE_CAPTIONS_MODEL` | `onnx-community/whisper-tiny.en` | Build-time. The Whisper model used for live captions, e.g. `onnx-community/whisper-base` for other languages |
+| `VITE_CAPTIONS_MODEL_HOST` | *(Hugging Face)* | Build-time. Serve the caption model files from your own server instead of huggingface.co (same folder layout) |
 | `APP_DOMAIN` / `LIVEKIT_DOMAIN` | | Used by Caddy in `deploy/` |
 
 </details>
@@ -255,7 +258,7 @@ CI runs the build, all unit tests, an API smoke test and the Playwright suite on
 - [x] Desktop app with deep links and screen picker
 - [x] Breakout rooms
 - [x] Shared whiteboard, polls, noise removal
-- [ ] Live captions & transcripts
+- [x] Live captions & transcripts
 - [ ] Accounts and email invites
 - [ ] Mobile apps (iOS / Android)
 
