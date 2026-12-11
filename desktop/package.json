@@ -39,7 +39,8 @@
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
         "NSCameraUsageDescription": "OpenHuddle uses your camera so others in the meeting can see you.",
-        "NSMicrophoneUsageDescription": "OpenHuddle uses your microphone so others in the meeting can hear you."
+        "NSMicrophoneUsageDescription": "OpenHuddle uses your microphone so others in the meeting can hear you.",
+        "NSScreenCaptureUsageDescription": "OpenHuddle needs screen recording permission to share your screen in meetings."
       },
       "target": [
         "dmg"

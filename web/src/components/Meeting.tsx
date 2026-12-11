@@ -1,10 +1,11 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
 import { useEffect, useRef, useState } from 'react';
-import { LiveKitRoom, RoomAudioRenderer, useConnectionState, useParticipants } from '@livekit/components-react';
+import { LiveKitRoom, RoomAudioRenderer, useChat, useConnectionState, useParticipants } from '@livekit/components-react';
 import { ConnectionState, RoomOptions, VideoPresets } from 'livekit-client';
 import { JoinChoices, fetchToken, livekitUrl, meetingLink } from '../lib';
 import Grid from './Grid';
 import Controls from './Controls';
+import Chat from './Chat';
 import { LinkIcon, Logo, UsersIcon } from './Icons';
 
 type Props = { room: string; choices: JoinChoices; onLeave: () => void };
@@ -63,12 +64,33 @@ export default function Meeting({ room, choices, onLeave }: Props) {
       onError={(e) => console.error('[openhuddle]', e)}
       onMediaDeviceFailure={() => console.warn('[openhuddle] camera or microphone unavailable')}
     >
-      <MeetingHeader room={room} />
-      <ConnectionBanner />
-      <Grid />
-      <Controls />
+      <MeetingBody room={room} />
       <RoomAudioRenderer />
     </LiveKitRoom>
+  );
+}
+
+// Lives for the whole call so chat history survives opening/closing the panel.
+function MeetingBody({ room }: { room: string }) {
+  const { chatMessages, send, isSending } = useChat();
+  const [chatOpen, setChatOpen] = useState(false);
+  const [seen, setSeen] = useState(0);
+
+  useEffect(() => {
+    if (chatOpen) setSeen(chatMessages.length);
+  }, [chatOpen, chatMessages.length]);
+  const unread = chatOpen ? 0 : chatMessages.filter((m, i) => i >= seen && !m.from?.isLocal).length;
+
+  return (
+    <>
+      <MeetingHeader room={room} />
+      <ConnectionBanner />
+      <div className="stage">
+        <Grid />
+        {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setChatOpen(false)} />}
+      </div>
+      <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => setChatOpen((o) => !o)} />
+    </>
   );
 }
 

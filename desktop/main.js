@@ -1,6 +1,6 @@
 // OpenHuddle desktop: a secure Electron shell around your OpenHuddle server.
 // The meeting UI is served by the server, so updating the server updates every desktop app.
-const { app, BrowserWindow, Menu, ipcMain, session, shell, systemPreferences } = require('electron');
+const { app, BrowserWindow, Menu, desktopCapturer, ipcMain, session, shell, systemPreferences } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -75,13 +75,29 @@ function createWindow() {
       return false;
     }
   };
-  const allowed = new Set(['media', 'clipboard-sanitized-write', 'speaker-selection', 'fullscreen']);
+  const allowed = new Set(['media', 'display-capture', 'clipboard-sanitized-write', 'speaker-selection', 'fullscreen']);
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => {
     cb(allowed.has(permission) && trusted(wc.getURL()));
   });
   session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => {
     return allowed.has(permission) && trusted(origin || wc?.getURL() || '');
   });
+
+  // Screen sharing. macOS 15+ shows the native system picker; elsewhere we share the main screen.
+  // (A custom in-app window picker is a good follow-up.)
+  session.defaultSession.setDisplayMediaRequestHandler(
+    async (request, callback) => {
+      if (!trusted(request.frame?.url || '')) return callback({});
+      try {
+        const sources = await desktopCapturer.getSources({ types: ['screen'] });
+        if (!sources.length) return callback({});
+        callback({ video: sources[0], ...(process.platform === 'win32' ? { audio: 'loopback' } : {}) });
+      } catch {
+        callback({});
+      }
+    },
+    { useSystemPicker: true },
+  );
 
   // Links to other sites open in the normal browser, not inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => {

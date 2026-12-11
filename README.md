@@ -3,12 +3,14 @@
 An open-source, self-hosted video meeting app — a Zoom alternative you own.
 Web app + desktop app (macOS, Windows, Linux), powered by the open-source **LiveKit** SFU so calls scale like Zoom's (each person uploads once; the server forwards video to everyone).
 
-**v0.1 features (core calls)**
+**Features**
 - Start a meeting in one click, share the link (`https://your-server/abc-defg-hij`)
 - Join with just a name — no accounts
 - Pre-join screen: camera preview, mic level meter, camera/mic pickers
 - Gallery grid that resizes to fit everyone, active-speaker highlight, muted-mic badges
 - Mute / camera toggles (⌘/Ctrl+D, ⌘/Ctrl+E), speaker / mic / camera switching mid-call
+- Screen sharing (with tab/system audio where the browser allows) — spotlight layout with a camera strip
+- In-call chat with unread badge (messages live only for the call; nothing is stored)
 - Reconnect banner, rejoin screen
 - Desktop app with server picker and locked-down camera/mic permissions
 
@@ -122,15 +124,15 @@ Browser / Desktop app ──HTTPS──► app server  (/api/token signs a LiveK
 | "Couldn't connect to the media server" | LiveKit isn't running, or `LIVEKIT_PUBLIC_URL` is wrong. Locally, run `livekit-server --dev --bind 0.0.0.0`. |
 | Connected but no video between people on different networks | UDP 50000–60000 / TCP 7881 blocked by the firewall. |
 | Camera works on localhost but not on another device | Browsers require HTTPS outside localhost — use the production setup. |
+| Screen share fails in the desktop app (macOS) | System Settings → Privacy & Security → Screen & System Audio Recording → enable OpenHuddle, then restart the app. |
 | Desktop app camera prompt never appears (macOS) | System Settings → Privacy & Security → Camera/Microphone → enable OpenHuddle. |
 
 ## Roadmap (next steps)
 
-1. Screen sharing + in-call chat
-2. Host controls (mute all, remove participant), waiting room, meeting passwords
-3. Accounts + scheduled meetings + calendar invites
-4. Recording (LiveKit Egress), raise hand, reactions, background blur
-5. Mobile apps (React Native, LiveKit SDK)
+1. Host controls (mute all, remove participant), waiting room, meeting passwords
+2. Accounts + scheduled meetings + calendar invites
+3. Recording (LiveKit Egress), raise hand, reactions, background blur
+4. Mobile apps (React Native, LiveKit SDK)
 
 ## License
 
