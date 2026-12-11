@@ -54,7 +54,8 @@
 - **End-to-end encryption, one tick away**: audio, video, chat and captions are encrypted on each device with a key that lives only in the invite link's `#fragment`, which browsers never send to a server. Your own server can't see or hear the meeting
 - **AI meeting notes with your own model**: summary, decisions, action items and open questions from the captions, written by *your* Ollama or any OpenAI-compatible model. Copy, download as Markdown, or post in chat. Nothing is stored
 - **Speaks your language**: English, Français, Español, Português and Deutsch, picked from your browser and switchable anytime ([help translate](CONTRIBUTING.md#translating))
-- Keyboard shortcuts: ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
+- **Command palette** (⌘/Ctrl+K): type to mute, share, caption, spotlight, react… · **?** shows every shortcut · ⌘/Ctrl+D mic · ⌘/Ctrl+E camera · Alt+Y hand
+- **Picture-in-picture**: pop the call into a small always-on-top window with mic, camera and leave buttons while you work in other apps
 
 </td>
 <td width="50%" valign="top">

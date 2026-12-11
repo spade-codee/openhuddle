@@ -1,5 +1,6 @@
 // Bottom control bar: mic, camera, screen share, hand, reactions, chat, device settings, leave.
 // Shortcuts: Ctrl/Cmd+D mic, Ctrl/Cmd+E camera, Alt+Y raise/lower hand.
+import { mod as modKey, useCommands } from '../commands';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, useRoomContext, useTrackToggle } from '@livekit/components-react';
@@ -115,6 +116,24 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
   });
+
+  // Everything here is also available from the command palette (⌘/Ctrl+K).
+  const G = { av: t('palette.groups.av'), meeting: t('palette.groups.meeting'), react: t('palette.groups.react'), host: t('palette.groups.host') };
+  useCommands('controls', [
+    { id: 'mic', group: G.av, label: mic.enabled ? t('controls.muteMic') : t('controls.unmuteMic'), shortcut: `${modKey}D`, keywords: 'microphone audio', run: () => toggle(mic, 'microphone') },
+    { id: 'cam', group: G.av, label: cam.enabled ? t('controls.camOff') : t('controls.camOn'), shortcut: `${modKey}E`, keywords: 'video webcam', run: () => toggle(cam, 'camera') },
+    ...(canShareScreen ? [{ id: 'screen', group: G.av, label: screen.enabled ? t('controls.stopSharingLabel') : t('controls.shareScreenLabel'), keywords: 'present', run: () => toggle(screen, 'screen') }] : []),
+    { id: 'settings', group: G.av, label: t('settings.title'), keywords: 'devices background noise blur language', run: () => setSettings(true) },
+    { id: 'hand', group: G.meeting, label: handUp ? t('controls.lowerHandLabel') : t('controls.raiseHandLabel'), shortcut: 'Alt+Y', run: toggleHand },
+    ...(captions.supported ? [{ id: 'cc', group: G.meeting, label: captions.on ? t('captions.off') : t('captions.on'), keywords: 'subtitles transcript', run: captions.toggle }] : []),
+    { id: 'board', group: G.meeting, label: whiteboard.active ? t('controls.closeWhiteboard') : t('controls.openWhiteboard'), keywords: 'draw excalidraw', run: () => !whiteboard.disabled && whiteboard.toggle() },
+    { id: 'polls', group: G.meeting, label: t('controls.polls'), keywords: 'vote survey', run: polls.toggle },
+    ...(notes ? [{ id: 'notes', group: G.host, label: t('notes.title'), keywords: 'summary ai action items', run: notes.toggle }] : []),
+    ...(breakouts ? [{ id: 'breakouts', group: G.host, label: t('controls.breakouts'), keywords: 'groups rooms', run: breakouts.toggle }] : []),
+    ...(recording.available && !e2eeKey ? [{ id: 'rec', group: G.host, label: recording.active ? t('controls.stopRecording') : t('controls.startRecording'), run: recording.toggle }] : []),
+    ...REACTIONS.map((e) => ({ id: `react-${e}`, group: G.react, label: t('controls.react', { emoji: e }), keywords: 'emoji reaction', run: () => onReact(e) })),
+    { id: 'leave', group: G.meeting, label: t('controls.leaveLabel'), keywords: 'hang up exit quit', run: () => room.disconnect() },
+  ]);
 
   return (
     <footer className="controls">

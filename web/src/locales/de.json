@@ -420,5 +420,28 @@
     "unsupported": "Dieser Browser unterstützt keine Ende-zu-Ende-verschlüsselten Anrufe. Versuche eine aktuelle Version von Chrome, Edge, Firefox oder Safari.",
     "settingUp": "Verschlüsselung wird eingerichtet…",
     "decryptError": "🔒 Audio oder Video von {{name}} konnte nicht entschlüsselt werden. Die Person ist vielleicht über einen anderen Link beigetreten."
+  },
+  "palette": {
+    "title": "Aktionen suchen",
+    "placeholder": "Aktion eingeben… (stumm, teilen, Untertitel, Notizen)",
+    "none": "Keine passenden Aktionen",
+    "foot": "↑↓ zum Auswählen · Enter zum Ausführen · Esc zum Schließen",
+    "shortcuts": "Tastenkürzel",
+    "openChat": "Chat öffnen",
+    "galleryView": "Galerieansicht",
+    "speakerView": "Sprecheransicht",
+    "groups": {
+      "av": "Audio und Video",
+      "meeting": "Meeting",
+      "react": "Reaktionen",
+      "host": "Host",
+      "view": "Ansicht"
+    }
+  },
+  "pip": {
+    "open": "Minifenster öffnen (Bild im Bild)",
+    "close": "Minifenster schließen",
+    "back": "Zurück zum Anruf",
+    "backTitle": "Doppelklicken, um zum Anruf zurückzukehren"
   }
 }

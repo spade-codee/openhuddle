@@ -431,5 +431,28 @@
     "unsupported": "Este navegador no admite llamadas cifradas de extremo a extremo. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
     "settingUp": "Configurando el cifrado…",
     "decryptError": "🔒 No se pudo descifrar el audio o el vídeo de {{name}}. Puede que se haya unido con otro enlace."
+  },
+  "palette": {
+    "title": "Buscar acciones",
+    "placeholder": "Escribe una acción… (silenciar, compartir, subtítulos, notas)",
+    "none": "No hay acciones que coincidan",
+    "foot": "↑↓ para elegir · Intro para ejecutar · Esc para cerrar",
+    "shortcuts": "Atajos de teclado",
+    "openChat": "Abrir chat",
+    "galleryView": "Vista de galería",
+    "speakerView": "Vista de orador",
+    "groups": {
+      "av": "Audio y vídeo",
+      "meeting": "Reunión",
+      "react": "Reacciones",
+      "host": "Anfitrión",
+      "view": "Vista"
+    }
+  },
+  "pip": {
+    "open": "Abrir minirreproductor (imagen en imagen)",
+    "close": "Cerrar minirreproductor",
+    "back": "Volver a la llamada",
+    "backTitle": "Doble clic para volver a la llamada"
   }
 }

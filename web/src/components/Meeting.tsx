@@ -1,4 +1,6 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
+import { CommandsProvider, mod, useCommands, usePalette } from '../commands';
+import { pipSupported, usePictureInPicture } from '../pip';
 import { e2eeSupported, keyFor, keyFromInput, rememberKey, useEncryptedRoom } from '../e2ee';
 import AskUnmute from './AskUnmute';
 import { useAskUnmute, useDecryptionWarnings, useSpotlight, useTalkTime } from '../meetingSignals';
@@ -245,7 +247,9 @@ export default function Meeting({ room, choices, onLeave }: Props) {
       onMediaDeviceFailure={() => console.warn('[openhuddle] camera or microphone unavailable')}
     >
       <MeetingContext.Provider value={{ room, token: act.token, isHost: conn.host, e2eeKey: encryptedRoom ? e2eeKey : null }}>
-        <MeetingBody room={room} token={act.token} mainToken={conn.token} isHost={conn.host} breakout={act.breakout} goTo={goTo} />
+        <CommandsProvider>
+          <MeetingBody room={room} token={act.token} mainToken={conn.token} isHost={conn.host} breakout={act.breakout} goTo={goTo} />
+        </CommandsProvider>
       </MeetingContext.Provider>
       <RoomAudioRenderer />
     </LiveKitRoom>
@@ -296,6 +300,15 @@ function MeetingBody(props: {
   const askUnmute = useAskUnmute();
   useDecryptionWarnings(push);
   const talkTime = useTalkTime();
+  const pip = usePictureInPicture();
+  const G = { meeting: t('palette.groups.meeting'), view: t('palette.groups.view') };
+  useCommands('meeting', [
+    { id: 'chat', group: G.meeting, label: t('palette.openChat'), keywords: 'message dm file', run: () => (setDmTo(''), setSide('chat')) },
+    { id: 'people', group: G.meeting, label: t('meeting.people'), keywords: 'participants host mute', run: () => setSide('people') },
+    { id: 'gallery', group: G.view, label: t('palette.galleryView'), keywords: 'grid layout', run: () => chooseLayout('gallery') },
+    { id: 'speaker', group: G.view, label: t('palette.speakerView'), keywords: 'layout active', run: () => chooseLayout('speaker') },
+    ...(pipSupported() ? [{ id: 'pip', group: G.view, label: pip.active ? t('pip.close') : t('pip.open'), keywords: 'picture in picture float mini window', run: pip.open }] : []),
+  ]);
   const myName = localParticipant.name || localParticipant.identity;
   const canDraw = !board.state.hostsOnly || isHost;
   const canCloseBoard = isHost || board.state.openedBy === myName;
@@ -340,6 +353,7 @@ function MeetingBody(props: {
       <ConnectionBanner />
       {flow.ui}
       <AskUnmute ask={askUnmute} />
+      {pip.portal}
       <div className="stage">
         <div className="stage-main">
           <Grid
@@ -401,6 +415,8 @@ function MeetingHeader(props: {
   const participants = useParticipants();
   const [copied, setCopied] = useState(false);
   const { e2eeKey } = useMeeting();
+  const { openPalette } = usePalette();
+  useCommands('header', [{ id: 'copy-link', group: t('palette.groups.meeting'), label: t('meeting.copyInvite'), keywords: 'share invite url', run: () => copy() }]);
 
   async function copy() {
     try {
@@ -437,6 +453,9 @@ function MeetingHeader(props: {
             {t('meeting.speaker')}
           </button>
         </div>
+        <button className="chip palette-chip" onClick={openPalette} title={t('palette.title')} aria-label={t('palette.title')}>
+          <kbd>{mod}K</kbd>
+        </button>
         <button className="chip" onClick={copy} title={t('meeting.copyLink')}>
           <LinkIcon size={16} /> {copied ? t('meeting.linkCopied') : t('meeting.copyInvite')}
         </button>
