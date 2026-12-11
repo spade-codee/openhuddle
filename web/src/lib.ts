@@ -8,9 +8,22 @@ export type JoinChoices = {
   videoDeviceId?: string;
 };
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+    public body: Record<string, unknown>,
+  ) {
+    super(message);
+  }
+}
+
 async function json<T>(res: Response): Promise<T> {
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body as { error?: string }).error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    const msg = (body as { error?: string }).error || (res.status >= 500 ? "Couldn't reach the server." : `Request failed (${res.status})`);
+    throw new ApiError(msg, res.status, body as Record<string, unknown>);
+  }
   return body as T;
 }
 
@@ -21,13 +34,38 @@ export async function createRoomCode(): Promise<string> {
   return room;
 }
 
-export async function fetchToken(room: string, name: string): Promise<{ token: string; host: boolean }> {
+export type TokenResult = { kind: 'ok'; token: string; host: boolean } | { kind: 'waiting'; requestId: string };
+
+/** Throws ApiError; `err.body.needsPasscode` means ask for (or re-ask for) the passcode. */
+export async function fetchToken(room: string, name: string, passcode?: string): Promise<TokenResult> {
   const res = await fetch('/api/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ room, name, hostKey: prefs.get(`host:${room}`) || undefined }),
+    body: JSON.stringify({ room, name, hostKey: prefs.get(`host:${room}`) || undefined, passcode: passcode || undefined }),
   });
-  return json<{ token: string; host: boolean }>(res);
+  const body = await json<{ token?: string; host?: boolean; waiting?: boolean; requestId?: string }>(res);
+  if (body.waiting && body.requestId) return { kind: 'waiting', requestId: body.requestId };
+  return { kind: 'ok', token: body.token!, host: !!body.host };
+}
+
+export type LobbyStatus = { status: 'waiting' } | { status: 'denied' } | { status: 'admitted'; token: string; host: boolean };
+
+export async function pollLobby(requestId: string): Promise<LobbyStatus> {
+  return json<LobbyStatus>(await fetch(`/api/lobby/${encodeURIComponent(requestId)}`));
+}
+
+export function cancelLobby(requestId: string) {
+  // keepalive so it still goes out if the tab is closing
+  fetch(`/api/lobby/${encodeURIComponent(requestId)}`, { method: 'DELETE', keepalive: true }).catch(() => {});
+}
+
+/** Passcode embedded in an invite link (?pwd=...). */
+export function passcodeFromUrl(): string {
+  try {
+    return new URLSearchParams(location.search).get('pwd') || '';
+  } catch {
+    return '';
+  }
 }
 
 /** Authenticated call with your meeting token (e.g. 'me/hand', 'host/mute'). */
@@ -90,8 +128,8 @@ export function navigate(path: string) {
   dispatchEvent(new PopStateEvent('popstate'));
 }
 
-export function meetingLink(room: string) {
-  return `${location.origin}/${room}`;
+export function meetingLink(room: string, passcode?: string | null) {
+  return `${location.origin}/${room}${passcode ? `?pwd=${encodeURIComponent(passcode)}` : ''}`;
 }
 
 // localStorage can throw (private mode, some embedded contexts) — never let it break the app.

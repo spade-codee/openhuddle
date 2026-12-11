@@ -44,8 +44,8 @@ const post = (path, body, token) =>
     body: JSON.stringify(body ?? {}),
   });
 
-async function join(room, name, hostKey) {
-  const res = await post('/api/token', { room, name, hostKey });
+async function join(room, name, hostKey, passcode) {
+  const res = await post('/api/token', { room, name, hostKey, passcode });
   return { status: res.status, body: await res.json() };
 }
 
@@ -99,7 +99,7 @@ test('locking blocks new guests but not the host; unlocking reopens', async () =
   assert.equal((await join(room, 'Host again', key)).status, 200);
   assert.equal((await join('different-room', 'Guest')).status, 200, 'lock is per room');
   r = await fetch(`${base}/api/host/status`, { headers: { authorization: `Bearer ${h.body.token}` } });
-  assert.deepEqual(await r.json(), { locked: true });
+  assert.equal((await r.json()).locked, true);
   await post('/api/host/lock', { locked: false }, h.body.token);
   assert.equal((await join(room, 'Late Guest')).status, 200);
 });
@@ -167,4 +167,95 @@ test('host can lower one hand or all raised hands; guests cannot', async () => {
   const r = await post('/api/host/lower-hands', {}, h.body.token);
   assert.deepEqual(await r.json(), { lowered: 1 });
   assert.deepEqual(calls.filter((c) => c[0] === 'update'), [['update', room, 'bob-1', { hand: '' }]]);
+});
+
+const get = (path, token) => fetch(base + path, { headers: token ? { authorization: `Bearer ${token}` } : {} });
+
+test('passcode: required for guests once set, never for the host', async () => {
+  const room = 'pass-room';
+  const key = hostKeyFor(SECRET, room);
+  const h = await join(room, 'Host', key);
+  let r = await post('/api/host/settings', { passcode: 'ab' }, h.body.token);
+  assert.equal(r.status, 400, 'too short');
+  r = await post('/api/host/settings', { passcode: 'Sesame42' }, h.body.token);
+  assert.equal((await r.json()).passcode, 'Sesame42');
+
+  let g = await join(room, 'Guest');
+  assert.equal(g.status, 401);
+  assert.equal(g.body.needsPasscode, true);
+  assert.match(g.body.error, /needs a passcode/);
+  g = await join(room, 'Guest', undefined, 'wrong');
+  assert.equal(g.status, 401);
+  assert.match(g.body.error, /Wrong/);
+  g = await join(room, 'Guest', undefined, 'Sesame42');
+  assert.equal(g.status, 200);
+  assert.equal((await join(room, 'Host again', key)).status, 200, 'host skips passcode');
+
+  await post('/api/host/settings', { passcode: null }, h.body.token);
+  assert.equal((await join(room, 'Guest')).status, 200, 'cleared');
+});
+
+test('waiting room: guests wait, host admits or denies, results are single-use', async () => {
+  const room = 'lobby-room';
+  const key = hostKeyFor(SECRET, room);
+  const h = await join(room, 'Host', key);
+  await post('/api/host/settings', { waitingRoom: true }, h.body.token);
+
+  const a = await join(room, 'Alice');
+  const b = await join(room, 'Bob');
+  assert.equal(a.status, 202);
+  assert.equal(a.body.waiting, true);
+  assert.match(a.body.requestId, /^[0-9a-f]{32}$/);
+  assert.equal((await join(room, 'Host', key)).status, 200, 'host bypasses the waiting room');
+
+  let st = await (await get('/api/host/status', h.body.token)).json();
+  assert.deepEqual(st.lobby.map((e) => e.name), ['Alice', 'Bob']);
+
+  assert.deepEqual(await (await get(`/api/lobby/${a.body.requestId}`)).json(), { status: 'waiting' });
+
+  // a guest can't admit themselves
+  const other = await join('another-room', 'Mallory');
+  assert.equal((await post('/api/host/admit', { id: a.body.requestId }, other.body.token)).status, 403);
+  // and a host of another room can't admit into this one
+  const otherHost = await join('another-room', 'OtherHost', hostKeyFor(SECRET, 'another-room'));
+  assert.equal((await post('/api/host/admit', { id: a.body.requestId }, otherHost.body.token)).status, 404);
+
+  assert.equal((await post('/api/host/admit', { id: a.body.requestId }, h.body.token)).status, 200);
+  assert.equal((await post('/api/host/deny', { id: b.body.requestId }, h.body.token)).status, 200);
+
+  const ra = await (await get(`/api/lobby/${a.body.requestId}`)).json();
+  assert.equal(ra.status, 'admitted');
+  assert.equal(ra.room, room);
+  assert.equal(ra.host, false);
+  assert.ok(ra.token);
+  assert.equal((await get(`/api/lobby/${a.body.requestId}`)).status, 404, 'token handed out once');
+  assert.deepEqual(await (await get(`/api/lobby/${b.body.requestId}`)).json(), { status: 'denied' });
+
+  st = await (await get('/api/host/status', h.body.token)).json();
+  assert.equal(st.lobby.length, 0);
+});
+
+test('turning the waiting room off lets everyone waiting in; guests can cancel', async () => {
+  const room = 'lobby-off-room';
+  const h = await join(room, 'Host', hostKeyFor(SECRET, room));
+  await post('/api/host/settings', { waitingRoom: true }, h.body.token);
+  const a = await join(room, 'Alice');
+  const c = await join(room, 'Carol');
+  const del = await fetch(`${base}/api/lobby/${c.body.requestId}`, { method: 'DELETE' });
+  assert.deepEqual(await del.json(), { ok: true });
+  const r = await post('/api/host/settings', { waitingRoom: false }, h.body.token);
+  assert.equal((await r.json()).admitted, 1);
+  assert.equal((await (await get(`/api/lobby/${a.body.requestId}`)).json()).status, 'admitted');
+  assert.equal((await get(`/api/lobby/${c.body.requestId}`)).status, 404);
+  assert.equal((await join(room, 'Dave')).status, 200, 'no waiting room any more');
+});
+
+test('waiting room + passcode + lock combine: lock wins, then passcode, then lobby', async () => {
+  const room = 'combo-room';
+  const h = await join(room, 'Host', hostKeyFor(SECRET, room));
+  await post('/api/host/settings', { waitingRoom: true, passcode: 'open1234' }, h.body.token);
+  assert.equal((await join(room, 'G')).status, 401);
+  assert.equal((await join(room, 'G', undefined, 'open1234')).status, 202);
+  await post('/api/host/settings', { locked: true }, h.body.token);
+  assert.equal((await join(room, 'G', undefined, 'open1234')).status, 403);
 });

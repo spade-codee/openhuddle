@@ -13,6 +13,7 @@ Web app + desktop app (macOS, Windows, Linux), powered by the open-source **Live
 - In-call chat with unread badge (messages live only for the call; nothing is stored)
 - Host controls: whoever starts the meeting is host — mute someone, mute all, remove people, lock the meeting
 - People panel with mic status and host badge
+- Meeting security: waiting room (host admits/denies, admit all), passcodes (invite links carry `?pwd=`), lock
 - Raise hand (Alt+Y) with a hand queue in order raised; host can lower one or all hands
 - Emoji reactions (👍 👏 😂 😮 ❤️ 🎉) that float up over the call, plus pop-up notices for hands and joins
 - Reconnect banner, rejoin screen
@@ -126,6 +127,7 @@ Browser / Desktop app ──HTTPS──► app server  (/api/token signs a LiveK
 ```
 - Simulcast + adaptive streaming: each viewer only receives the resolution its tile needs.
 - **Who is host?** "New meeting" returns a host key (an HMAC of the room code, signed with your API secret) that's saved in that browser. Joining with it puts `{"host": true}` in your LiveKit token metadata, which participants can't change. Host actions go through the app server, which checks that token before calling LiveKit.
+- **Waiting room & passcode** state lives in memory on the app server (one server is plenty for most teams). Each waiting guest holds a random ticket and polls it; the host's admit turns that ticket into a one-time token.
 - The server never stores meetings; rooms are created when the first person joins and disappear 5 min after the last one leaves.
 
 ## Troubleshooting
@@ -141,7 +143,7 @@ Browser / Desktop app ──HTTPS──► app server  (/api/token signs a LiveK
 
 ## Roadmap (next steps)
 
-1. Waiting room, meeting passwords, co-hosts
+1. Co-hosts, breakout rooms
 2. Accounts + scheduled meetings + calendar invites
 3. Recording (LiveKit Egress), raise hand, reactions, background blur
 4. Mobile apps (React Native, LiveKit SDK)

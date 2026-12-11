@@ -1,46 +1,140 @@
 // In-call screen: connects to LiveKit and renders the grid + controls.
-import { useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { LiveKitRoom, RoomAudioRenderer, useChat, useConnectionState, useParticipants } from '@livekit/components-react';
 import { ConnectionState, DisconnectReason, RoomOptions, VideoPresets } from 'livekit-client';
-import { JoinChoices, fetchToken, livekitUrl, meetingLink } from '../lib';
+import { ApiError, JoinChoices, cancelLobby, fetchToken, livekitUrl, meetingLink, passcodeFromUrl, pollLobby, prefs } from '../lib';
 import Grid from './Grid';
 import Controls from './Controls';
 import Chat from './Chat';
 import People from './People';
 import { MeetingContext } from './MeetingContext';
+import { useHostSettings } from './useHostSettings';
 import { Notices, ReactionLayer, useNotices, useReactions } from './Reactions';
 import { LinkIcon, Logo, UsersIcon } from './Icons';
 
 type Props = { room: string; choices: JoinChoices; onLeave: (message?: string) => void };
 type Side = 'chat' | 'people' | null;
 
+type Conn = { token: string; url: string; host: boolean };
+type Gate =
+  | { step: 'fetching' }
+  | { step: 'passcode'; error?: string }
+  | { step: 'waiting'; requestId: string }
+  | { step: 'error'; title: string; message: string }
+  | { step: 'ready'; conn: Conn };
+
+const LOBBY_POLL_MS = 2000;
+
 export default function Meeting({ room, choices, onLeave }: Props) {
-  const [conn, setConn] = useState<{ token: string; url: string; host: boolean } | null>(null);
-  const [error, setError] = useState('');
+  const [gate, setGate] = useState<Gate>({ step: 'fetching' });
   const everConnected = useRef(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([fetchToken(room, choices.name), livekitUrl()])
-      .then(([{ token, host }, url]) => !cancelled && setConn({ token, url, host }))
-      .catch((e: Error) => !cancelled && setError(e.message || 'Could not join the meeting.'));
-    return () => {
-      cancelled = true;
-    };
-  }, [room, choices.name]);
+  // Ask for a token; handles passcode prompts and the waiting room.
+  const request = useCallback(
+    async (passcode?: string) => {
+      setGate({ step: 'fetching' });
+      const pc = passcode ?? (passcodeFromUrl() || prefs.get(`pwd:${room}`) || undefined);
+      try {
+        const [result, url] = await Promise.all([fetchToken(room, choices.name, pc), livekitUrl()]);
+        if (pc) prefs.set(`pwd:${room}`, pc);
+        if (result.kind === 'waiting') setGate({ step: 'waiting', requestId: result.requestId });
+        else setGate({ step: 'ready', conn: { token: result.token, host: result.host, url } });
+      } catch (e) {
+        if (e instanceof ApiError && e.body.needsPasscode) {
+          // A remembered/linked passcode that's now wrong shouldn't be retried silently.
+          prefs.set(`pwd:${room}`, '');
+          setGate({ step: 'passcode', error: passcode !== undefined ? e.message : undefined });
+        } else {
+          setGate({ step: 'error', title: "Couldn't join", message: (e as Error).message || 'Could not join the meeting.' });
+        }
+      }
+    },
+    [room, choices.name],
+  );
 
-  if (error) {
+  useEffect(() => {
+    request();
+  }, [request]);
+
+  // Waiting room: poll until the host decides.
+  useEffect(() => {
+    if (gate.step !== 'waiting') return;
+    const { requestId } = gate;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      try {
+        const r = await pollLobby(requestId);
+        if (stopped) return;
+        if (r.status === 'admitted') {
+          setGate({ step: 'ready', conn: { token: r.token, host: r.host, url: await livekitUrl() } });
+          return;
+        }
+        if (r.status === 'denied') {
+          setGate({ step: 'error', title: "The host didn't let you in", message: 'You can try again later or contact the host.' });
+          return;
+        }
+      } catch (e) {
+        if (stopped) return;
+        if (e instanceof ApiError && e.status === 404) {
+          setGate({ step: 'error', title: 'Request expired', message: e.message });
+          return;
+        }
+        // network blip: keep trying
+      }
+      if (!stopped) timer = setTimeout(tick, LOBBY_POLL_MS);
+    };
+    timer = setTimeout(tick, LOBBY_POLL_MS);
+    const onUnload = () => cancelLobby(requestId);
+    addEventListener('pagehide', onUnload);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      removeEventListener('pagehide', onUnload);
+    };
+  }, [gate]);
+
+  if (gate.step === 'error') {
     return (
       <div className="center-screen">
-        <h2>Couldn't join</h2>
-        <p className="error">{error}</p>
-        <button className="btn primary" onClick={() => onLeave()}>
-          Back
+        <h2>{gate.title}</h2>
+        <p className="error">{gate.message}</p>
+        <div className="row">
+          <button className="btn primary" onClick={() => request()}>
+            Try again
+          </button>
+          <button className="btn ghost" onClick={() => onLeave()}>
+            Back
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (gate.step === 'passcode') {
+    return <PasscodeForm room={room} error={gate.error} onSubmit={(pc) => request(pc)} onCancel={() => onLeave()} />;
+  }
+  if (gate.step === 'waiting') {
+    return (
+      <div className="center-screen">
+        <div className="pulse" aria-hidden />
+        <h2>Waiting for the host to let you in</h2>
+        <p className="muted">
+          Meeting <code>{room}</code> · You'll join automatically once you're admitted.
+        </p>
+        <button
+          className="btn ghost"
+          onClick={() => {
+            cancelLobby(gate.requestId);
+            onLeave();
+          }}
+        >
+          Leave waiting room
         </button>
       </div>
     );
   }
-  if (!conn) return <div className="center-screen muted">Joining {room}…</div>;
+  if (gate.step !== 'ready') return <div className="center-screen muted">Joining {room}…</div>;
+  const conn = gate.conn;
 
   const options: RoomOptions = {
     adaptiveStream: true, // only download the resolution each tile actually needs
@@ -67,7 +161,7 @@ export default function Meeting({ room, choices, onLeave }: Props) {
           else if (reason === DisconnectReason.ROOM_DELETED) onLeave('The meeting has ended.');
           else if (reason === DisconnectReason.DUPLICATE_IDENTITY) onLeave('You joined from another tab or device.');
           else onLeave();
-        } else setError(`Couldn't connect to the media server at ${conn.url}. Is LiveKit running?`);
+        } else setGate({ step: 'error', title: "Couldn't join", message: `Couldn't connect to the media server at ${conn.url}. Is LiveKit running?` });
       }}
       onError={(e) => console.error('[openhuddle]', e)}
       onMediaDeviceFailure={() => console.warn('[openhuddle] camera or microphone unavailable')}
@@ -88,7 +182,11 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
   const [seen, setSeen] = useState(0);
   const toggle = (s: Side) => setSide((cur) => (cur === s ? null : s));
   const { bubbles, react } = useReactions();
-  const notices = useNotices();
+  const { notices, push } = useNotices();
+  const host = useHostSettings(token, isHost, (names) =>
+    push(names.length === 1 ? `🚪 ${names[0]} is waiting to join` : `🚪 ${names.length} people are waiting to join`, 6000),
+  );
+  const waiting = host.settings?.lobby.length ?? 0;
 
   useEffect(() => {
     if (chatOpen) setSeen(chatMessages.length);
@@ -97,7 +195,19 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
 
   return (
     <>
-      <MeetingHeader room={room} isHost={isHost} peopleOpen={side === 'people'} onPeople={() => toggle('people')} />
+      <MeetingHeader
+        room={room}
+        isHost={isHost}
+        passcode={host.settings?.passcode ?? null}
+        waiting={waiting}
+        peopleOpen={side === 'people'}
+        onPeople={() => toggle('people')}
+      />
+      {isHost && waiting > 0 && side !== 'people' && (
+        <button className="lobby-banner" onClick={() => setSide('people')}>
+          🚪 {waiting === 1 ? `${host.settings!.lobby[0].name} is` : `${waiting} people are`} waiting to join · <strong>Review</strong>
+        </button>
+      )}
       <ConnectionBanner />
       <div className="stage">
         <div className="stage-main">
@@ -106,25 +216,32 @@ function MeetingBody({ room, token, isHost }: { room: string; token: string; isH
           <Notices notices={notices} />
         </div>
         {chatOpen && <Chat messages={chatMessages} send={send} sending={isSending} onClose={() => setSide(null)} />}
-        {side === 'people' && <People token={token} isHost={isHost} onClose={() => setSide(null)} />}
+        {side === 'people' && <People token={token} isHost={isHost} host={host} onClose={() => setSide(null)} />}
       </div>
       <Controls chatOpen={chatOpen} unread={unread} onToggleChat={() => toggle('chat')} onReact={react} />
     </>
   );
 }
 
-function MeetingHeader(props: { room: string; isHost: boolean; peopleOpen: boolean; onPeople: () => void }) {
-  const { room, isHost, peopleOpen, onPeople } = props;
+function MeetingHeader(props: {
+  room: string;
+  isHost: boolean;
+  passcode: string | null;
+  waiting: number;
+  peopleOpen: boolean;
+  onPeople: () => void;
+}) {
+  const { room, isHost, passcode, waiting, peopleOpen, onPeople } = props;
   const participants = useParticipants();
   const [copied, setCopied] = useState(false);
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(meetingLink(room));
+      await navigator.clipboard.writeText(meetingLink(room, passcode ?? (prefs.get(`pwd:${room}`) || null)));
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      prompt('Copy this meeting link:', meetingLink(room));
+      prompt('Copy this meeting link:', meetingLink(room, passcode ?? (prefs.get(`pwd:${room}`) || null)));
     }
   }
 
@@ -140,6 +257,7 @@ function MeetingHeader(props: { room: string; isHost: boolean; peopleOpen: boole
         </button>
         <button className={`chip ${peopleOpen ? 'on' : ''}`} onClick={onPeople} title="People in this meeting" aria-pressed={peopleOpen}>
           <UsersIcon size={16} /> {participants.length}
+          {waiting > 0 && <span className="chip-badge">{waiting}</span>}
         </button>
       </div>
     </header>
@@ -156,4 +274,33 @@ function ConnectionBanner() {
         ? 'Connecting…'
         : null;
   return text ? <div className="banner">{text}</div> : null;
+}
+
+function PasscodeForm(props: { room: string; error?: string; onSubmit: (pc: string) => void; onCancel: () => void }) {
+  const [pc, setPc] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (pc.trim()) props.onSubmit(pc.trim());
+  };
+  return (
+    <form className="center-screen narrow" onSubmit={submit}>
+      <h2>Enter the meeting passcode</h2>
+      <p className="muted">
+        Meeting <code>{props.room}</code> is protected. Ask the host for the passcode.
+      </p>
+      <label className="field wide">
+        <span>Passcode</span>
+        <input autoFocus value={pc} onChange={(e) => setPc(e.target.value)} maxLength={20} autoComplete="off" spellCheck={false} />
+      </label>
+      {props.error && <p className="error">{props.error}</p>}
+      <div className="row">
+        <button className="btn primary" type="submit" disabled={!pc.trim()}>
+          Join
+        </button>
+        <button className="btn ghost" type="button" onClick={props.onCancel}>
+          Back
+        </button>
+      </div>
+    </form>
+  );
 }
