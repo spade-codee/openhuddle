@@ -6,12 +6,17 @@
 //   GET  /api/new-room          -> fresh meeting code + host key for whoever started it
 //   POST /api/token             -> LiveKit token for { room, name, hostKey? }
 //
+// Participant API (Authorization: Bearer <your LiveKit token>)
+//   POST /api/me/hand           -> { raised }              raise / lower your hand
+//
 // Host API (Authorization: Bearer <the host's LiveKit token>)
 //   GET  /api/host/status       -> { locked }
 //   POST /api/host/mute         -> { identity, trackSid }  mute someone's microphone
 //   POST /api/host/mute-all     -> mute every microphone except the host's
 //   POST /api/host/remove       -> { identity }            remove someone from the meeting
 //   POST /api/host/lock         -> { locked }              stop/allow new people joining
+//   POST /api/host/lower-hand   -> { identity }            lower someone's raised hand
+//   POST /api/host/lower-hands  -> lower every raised hand
 //
 // Hosts are whoever pressed "New meeting": they get a host key = HMAC(secret, room).
 // It's stateless (survives restarts) and can't be guessed without the API secret.
@@ -125,24 +130,24 @@ export function createApp({ apiKey, apiSecret, publicUrl = '', roomService, webD
     }
   });
 
-  // ---- host API ----
-  const host = express.Router();
-
-  host.use(async (req, res, next) => {
+  // Verifies the caller's LiveKit token. hostOnly also requires the server-set host flag.
+  const authenticate = (hostOnly) => async (req, res, next) => {
     const m = /^Bearer (.+)$/.exec(req.get('authorization') || '');
     if (!m) return res.status(401).json({ error: 'Missing token.' });
+    let claims;
     try {
-      const claims = await verifier.verify(m[1]);
-      const room = claims.video?.room;
-      if (!room || !parseMetadata(claims.metadata).host) {
-        return res.status(403).json({ error: 'Only the host can do that.' });
-      }
-      req.hostCtx = { room, identity: claims.sub };
-      next();
+      claims = await verifier.verify(m[1]);
     } catch {
-      res.status(401).json({ error: 'Invalid or expired token.' });
+      return res.status(401).json({ error: 'Invalid or expired token.' });
     }
-  });
+    const room = claims.video?.room;
+    if (!room || !claims.sub) return res.status(401).json({ error: 'Invalid token.' });
+    if (hostOnly && !parseMetadata(claims.metadata).host) {
+      return res.status(403).json({ error: 'Only the host can do that.' });
+    }
+    req.hostCtx = { room, identity: claims.sub };
+    next();
+  };
 
   const needService = (res) => {
     if (roomService) return false;
@@ -153,6 +158,53 @@ export function createApp({ apiKey, apiSecret, publicUrl = '', roomService, webD
     console.error(`host ${what} failed`, err?.message || err);
     res.status(502).json({ error: `Couldn't ${what}. They may have already left.` });
   };
+
+  // Hand state lives in LiveKit participant attributes (synced to everyone, late joiners too).
+  // Only this server sets it, so nobody can raise or lower someone else's hand (except the host).
+  const setHand = (room, identity, raised) =>
+    roomService.updateParticipant(room, identity, { attributes: { hand: raised ? String(Date.now()) : '' } });
+
+  // ---- participant API ----
+  const me = express.Router();
+  me.use(authenticate(false));
+  me.post('/hand', async (req, res) => {
+    if (needService(res)) return;
+    const raised = req.body?.raised === true;
+    try {
+      await setHand(req.hostCtx.room, req.hostCtx.identity, raised);
+      res.json({ raised });
+    } catch (err) {
+      fail(res, err, 'update your hand');
+    }
+  });
+
+  // ---- host API ----
+  const host = express.Router();
+  host.use(authenticate(true));
+
+  host.post('/lower-hand', async (req, res) => {
+    const { identity } = req.body || {};
+    if (typeof identity !== 'string' || !identity) return res.status(400).json({ error: 'identity is required.' });
+    if (needService(res)) return;
+    try {
+      await setHand(req.hostCtx.room, identity, false);
+      res.json({ ok: true });
+    } catch (err) {
+      fail(res, err, 'lower their hand');
+    }
+  });
+
+  host.post('/lower-hands', async (req, res) => {
+    if (needService(res)) return;
+    try {
+      const people = await roomService.listParticipants(req.hostCtx.room);
+      const raised = people.filter((p) => p.attributes?.hand);
+      const results = await Promise.allSettled(raised.map((p) => setHand(req.hostCtx.room, p.identity, false)));
+      res.json({ lowered: results.filter((r) => r.status === 'fulfilled').length });
+    } catch (err) {
+      fail(res, err, 'lower hands');
+    }
+  });
 
   host.get('/status', (req, res) => res.json({ locked: isLocked(req.hostCtx.room) }));
 
@@ -210,6 +262,7 @@ export function createApp({ apiKey, apiSecret, publicUrl = '', roomService, webD
     }
   });
 
+  app.use('/api/me', me);
   app.use('/api/host', host);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useParticipants } from '@livekit/components-react';
 import { Participant, Track } from 'livekit-client';
-import { colorFor, hostCall, initials, isHostMetadata } from '../lib';
+import { colorFor, handRaisedAt, hostCall, initials, isHostMetadata } from '../lib';
 import { MicIcon, MicOffIcon } from './Icons';
 
 type Props = { token: string; isHost: boolean; onClose: () => void };
@@ -34,11 +34,15 @@ export default function People({ token, isHost, onClose }: Props) {
     }
   }
 
-  // Host first, then you, then everyone else alphabetically.
+  // Raised hands first (in the order they went up), then host, you, everyone else A–Z.
   const sorted = [...participants].sort((a, b) => {
+    const ha = handRaisedAt(a.attributes);
+    const hb = handRaisedAt(b.attributes);
+    if (ha || hb) return (ha || Infinity) - (hb || Infinity);
     const rank = (p: Participant) => (isHostMetadata(p.metadata) ? 0 : p.isLocal ? 1 : 2);
     return rank(a) - rank(b) || (a.name || a.identity).localeCompare(b.name || b.identity);
   });
+  const raisedCount = participants.filter((p) => handRaisedAt(p.attributes)).length;
 
   return (
     <aside className="side-panel" aria-label="People">
@@ -63,6 +67,15 @@ export default function People({ token, isHost, onClose }: Props) {
           >
             <MicOffIcon size={16} /> Mute all
           </button>
+          {raisedCount > 0 && (
+            <button
+              className="btn ghost small"
+              disabled={busy === 'lower-hands'}
+              onClick={() => run('lower-hands', () => hostCall(token, 'lower-hands', {}), 'All hands lowered.')}
+            >
+              ✋ Lower all ({raisedCount})
+            </button>
+          )}
           <label className="switch">
             <input
               type="checkbox"
@@ -90,6 +103,7 @@ export default function People({ token, isHost, onClose }: Props) {
           const micOn = !!mic && !mic.isMuted;
           const pHost = isHostMetadata(p.metadata);
           const canAct = isHost && !p.isLocal;
+          const hand = handRaisedAt(p.attributes);
           return (
             <li key={p.identity} className="person">
               <span className="mini-avatar lg" style={{ background: colorFor(p.identity) }}>
@@ -100,11 +114,25 @@ export default function People({ token, isHost, onClose }: Props) {
                 {p.isLocal && <span className="muted"> (You)</span>}
                 {pHost && <span className="tag">Host</span>}
               </span>
+              {hand > 0 && (
+                <span className="person-hand" title={`Hand raised at ${new Date(hand).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}>
+                  ✋
+                </span>
+              )}
               <span className={`person-mic ${micOn ? '' : 'off'}`} aria-label={micOn ? 'Microphone on' : 'Microphone off'}>
                 {micOn ? <MicIcon size={16} /> : <MicOffIcon size={16} />}
               </span>
               {canAct && (
                 <span className="person-actions">
+                  {hand > 0 && (
+                    <button
+                      className="linkish"
+                      disabled={busy === `hand:${p.identity}`}
+                      onClick={() => run(`hand:${p.identity}`, () => hostCall(token, 'lower-hand', { identity: p.identity }))}
+                    >
+                      Lower hand
+                    </button>
+                  )}
                   {micOn && mic?.trackSid && (
                     <button
                       className="linkish"

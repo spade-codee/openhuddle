@@ -8,11 +8,13 @@ Web app + desktop app (macOS, Windows, Linux), powered by the open-source **Live
 - Join with just a name — no accounts
 - Pre-join screen: camera preview, mic level meter, camera/mic pickers
 - Gallery grid that resizes to fit everyone, active-speaker highlight, muted-mic badges
-- Mute / camera toggles (⌘/Ctrl+D, ⌘/Ctrl+E), speaker / mic / camera switching mid-call
+- Mute / camera toggles (⌘/Ctrl+D, ⌘/Ctrl+E), raise hand (Alt+Y), speaker / mic / camera switching mid-call
 - Screen sharing (with tab/system audio where the browser allows) — spotlight layout with a camera strip
 - In-call chat with unread badge (messages live only for the call; nothing is stored)
 - Host controls: whoever starts the meeting is host — mute someone, mute all, remove people, lock the meeting
 - People panel with mic status and host badge
+- Raise hand (Alt+Y) with a hand queue in order raised; host can lower one or all hands
+- Emoji reactions (👍 👏 😂 😮 ❤️ 🎉) that float up over the call, plus pop-up notices for hands and joins
 - Reconnect banner, rejoin screen
 - Desktop app with server picker and locked-down camera/mic permissions
 

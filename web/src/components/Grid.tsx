@@ -8,10 +8,11 @@ import {
   isTrackReference,
   useIsMuted,
   useIsSpeaking,
+  useParticipantAttributes,
   useTracks,
 } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { colorFor, initials, isHostMetadata } from '../lib';
+import { colorFor, handRaisedAt, initials, isHostMetadata } from '../lib';
 import { MicOffIcon, ScreenIcon } from './Icons';
 
 const GAP = 10;
@@ -103,12 +104,14 @@ function Tile({ trackRef, width, fit }: { trackRef: TrackReferenceOrPlaceholder;
   const speaking = useIsSpeaking(p);
   const videoMuted = useIsMuted(trackRef);
   const micMuted = useIsMuted({ participant: p, source: Track.Source.Microphone });
+  const { attributes } = useParticipantAttributes({ participant: p });
+  const handUp = !isScreen && handRaisedAt(attributes) > 0;
   const name = p.name || p.identity;
   const showVideo = isTrackReference(trackRef) && !videoMuted;
 
   return (
     <div
-      className={`tile ${speaking && !isScreen ? 'speaking' : ''} ${isScreen ? 'screen' : ''}`}
+      className={`tile ${speaking && !isScreen ? 'speaking' : ''} ${isScreen ? 'screen' : ''} ${handUp ? 'hand' : ''}`}
       style={fit ? { width: '100%', height: '100%' } : { width, height: (width * 9) / 16 }}
       data-identity={p.identity}
       data-source={trackRef.source}
@@ -121,6 +124,11 @@ function Tile({ trackRef, width, fit }: { trackRef: TrackReferenceOrPlaceholder;
         </div>
       )}
       {isScreen && p.isLocal && <div className="self-share-note">You're sharing your screen</div>}
+      {handUp && (
+        <div className="hand-badge" aria-label="Hand raised">
+          ✋
+        </div>
+      )}
       <div className="nameplate">
         {isScreen ? (
           <span className="screen-label" aria-hidden>

@@ -10,15 +10,19 @@ const fakeRoomService = {
   async mutePublishedTrack(room, identity, sid, muted) {
     calls.push(['mute', room, identity, sid, muted]);
   },
+  async updateParticipant(room, identity, opts) {
+    calls.push(['update', room, identity, opts.attributes]);
+    return {};
+  },
   async removeParticipant(room, identity) {
     calls.push(['remove', room, identity]);
   },
   async listParticipants(room) {
     calls.push(['list', room]);
     return [
-      { identity: HOST_ID(), tracks: [{ sid: 'TR_host_mic', source: 2, muted: false }] },
-      { identity: 'bob-1', tracks: [{ sid: 'TR_bob_mic', source: 2, muted: false }, { sid: 'TR_bob_cam', source: 1, muted: false }] },
-      { identity: 'eve-1', tracks: [{ sid: 'TR_eve_mic', source: 2, muted: true }] },
+      { identity: HOST_ID(), tracks: [{ sid: 'TR_host_mic', source: 2, muted: false }], attributes: {} },
+      { identity: 'bob-1', tracks: [{ sid: 'TR_bob_mic', source: 2, muted: false }, { sid: 'TR_bob_cam', source: 1, muted: false }], attributes: { hand: '1700000000000' } },
+      { identity: 'eve-1', tracks: [{ sid: 'TR_eve_mic', source: 2, muted: true }], attributes: { hand: '' } },
     ];
   },
 };
@@ -131,4 +135,36 @@ test('unknown API routes return JSON 404', async () => {
   const r = await fetch(`${base}/api/nope`);
   assert.equal(r.status, 404);
   assert.ok((await r.json()).error);
+});
+
+test('anyone can raise/lower their own hand, only for themselves', async () => {
+  const room = 'hand-room';
+  const g = await join(room, 'Guest');
+  calls.length = 0;
+  let r = await post('/api/me/hand', { raised: true }, g.body.token);
+  assert.deepEqual(await r.json(), { raised: true });
+  const [op, rm, id, attrs] = calls.at(-1);
+  assert.deepEqual([op, rm, id], ['update', room, g.body.identity]);
+  assert.match(attrs.hand, /^\d{13}$/);
+  r = await post('/api/me/hand', { raised: false }, g.body.token);
+  assert.deepEqual(calls.at(-1), ['update', room, g.body.identity, { hand: '' }]);
+  // identity in the body is ignored: you can only change your own hand
+  await post('/api/me/hand', { raised: true, identity: 'bob-1' }, g.body.token);
+  assert.equal(calls.at(-1)[2], g.body.identity);
+  assert.equal((await post('/api/me/hand', { raised: true })).status, 401);
+});
+
+test('host can lower one hand or all raised hands; guests cannot', async () => {
+  const room = 'hands-host-room';
+  const h = await join(room, 'Host', hostKeyFor(SECRET, room));
+  const g = await join(room, 'Guest');
+  hostIdentity = h.body.identity;
+  assert.equal((await post('/api/host/lower-hand', { identity: 'bob-1' }, g.body.token)).status, 403);
+  calls.length = 0;
+  assert.equal((await post('/api/host/lower-hand', { identity: 'bob-1' }, h.body.token)).status, 200);
+  assert.deepEqual(calls.at(-1), ['update', room, 'bob-1', { hand: '' }]);
+  calls.length = 0;
+  const r = await post('/api/host/lower-hands', {}, h.body.token);
+  assert.deepEqual(await r.json(), { lowered: 1 });
+  assert.deepEqual(calls.filter((c) => c[0] === 'update'), [['update', room, 'bob-1', { hand: '' }]]);
 });

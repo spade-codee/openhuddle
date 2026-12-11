@@ -1,19 +1,27 @@
-// Bottom control bar: mic, camera, screen share, chat, device settings, leave.
-// Shortcuts: Ctrl/Cmd+D mic, Ctrl/Cmd+E camera.
+// Bottom control bar: mic, camera, screen share, hand, reactions, chat, device settings, leave.
+// Shortcuts: Ctrl/Cmd+D mic, Ctrl/Cmd+E camera, Alt+Y raise/lower hand.
 import { useEffect, useState } from 'react';
-import { useMediaDeviceSelect, useRoomContext, useTrackToggle } from '@livekit/components-react';
+import { useLocalParticipant, useMediaDeviceSelect, useParticipantAttribute, useRoomContext, useTrackToggle } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { CamIcon, CamOffIcon, ChatIcon, GearIcon, LeaveIcon, MicIcon, MicOffIcon, ScreenIcon } from './Icons';
+import { CamIcon, CamOffIcon, ChatIcon, GearIcon, HandIcon, LeaveIcon, MicIcon, MicOffIcon, ScreenIcon, SmileIcon } from './Icons';
+import { apiCall } from '../lib';
+import { useMeeting } from './MeetingContext';
+import { REACTIONS } from './Reactions';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const mod = isMac ? '⌘' : 'Ctrl';
 // Phones and some browsers can't share their screen.
 const canShareScreen = typeof navigator !== 'undefined' && !!navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices;
 
-type Props = { chatOpen: boolean; unread: number; onToggleChat: () => void };
+type Props = { chatOpen: boolean; unread: number; onToggleChat: () => void; onReact: (emoji: string) => void };
 
-export default function Controls({ chatOpen, unread, onToggleChat }: Props) {
+export default function Controls({ chatOpen, unread, onToggleChat, onReact }: Props) {
   const room = useRoomContext();
+  const { token } = useMeeting();
+  const { localParticipant } = useLocalParticipant();
+  const handUp = !!useParticipantAttribute('hand', { participant: localParticipant });
+  const [handBusy, setHandBusy] = useState(false);
+  const [tray, setTray] = useState(false);
   const mic = useTrackToggle({ source: Track.Source.Microphone });
   const cam = useTrackToggle({ source: Track.Source.Camera });
   const screen = useTrackToggle({
@@ -34,8 +42,27 @@ export default function Controls({ chatOpen, unread, onToggleChat }: Props) {
     }
   }
 
+  async function toggleHand() {
+    if (handBusy) return;
+    setHandBusy(true);
+    setError('');
+    try {
+      await apiCall(token, 'me/hand', { raised: !handUp });
+    } catch (e) {
+      setError((e as Error).message || "Couldn't update your hand.");
+    } finally {
+      setHandBusy(false);
+    }
+  }
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]');
+      if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyY' && !typing) {
+        e.preventDefault();
+        toggleHand();
+        return;
+      }
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
       const k = e.key.toLowerCase();
       if (k === 'd') {
@@ -86,6 +113,30 @@ export default function Controls({ chatOpen, unread, onToggleChat }: Props) {
           <ScreenIcon />
         </button>
       )}
+      <button
+        className={`round ${handUp ? 'raised' : ''}`}
+        onClick={toggleHand}
+        disabled={handBusy}
+        title={`${handUp ? 'Lower hand' : 'Raise hand'} (Alt+Y)`}
+        aria-pressed={handUp}
+        aria-label={handUp ? 'Lower your hand' : 'Raise your hand'}
+      >
+        <HandIcon />
+      </button>
+      <div className="tray-wrap">
+        {tray && (
+          <div className="reaction-tray" role="menu" aria-label="Send a reaction">
+            {REACTIONS.map((e) => (
+              <button key={e} role="menuitem" onClick={() => onReact(e)} aria-label={`React ${e}`}>
+                {e}
+              </button>
+            ))}
+          </div>
+        )}
+        <button className={`round ${tray ? 'active' : ''}`} onClick={() => setTray((t) => !t)} title="Reactions" aria-expanded={tray} aria-label="Reactions">
+          <SmileIcon />
+        </button>
+      </div>
       <button
         className={`round ${chatOpen ? 'active' : ''}`}
         onClick={onToggleChat}
