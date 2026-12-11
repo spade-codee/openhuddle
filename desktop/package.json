@@ -76,7 +76,8 @@
       {
         "provider": "github",
         "owner": "spade-codee",
-        "repo": "openhuddle"
+        "repo": "openhuddle",
+        "releaseType": "release"
       }
     ]
   },
