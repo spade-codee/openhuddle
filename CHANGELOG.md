@@ -4,18 +4,16 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-12
+
+First release.
+
 ### Added
 - Command palette (⌘/Ctrl+K) for every meeting action, a keyboard shortcut sheet (?), and a picture-in-picture mini window (Document PiP, with video PiP fallback)
 - End-to-end encryption (LiveKit E2EE): tick it on Home or when scheduling; the key lives only in the invite link's #fragment; audio, video, chat and captions are encrypted; people without the key are asked for the full link; recording is disabled; desktop deep links carry the key
 - Host tools: spotlight someone for everyone (their screen share if they're sharing), ask someone to unmute (they decide), talk-time stats per person
 - AI meeting notes from the live captions using your own OpenAI-compatible model (Ollama, LM Studio, vLLM or hosted); optional Ollama service in Docker Compose (`--profile ai`)
 - Chat: private messages (from the recipient picker or the People panel), file and image sharing (drag and drop, paste, up to 25 MB, sent through the call and never stored), clickable links
-
-## [0.1.0] - 2026-12-11
-
-First release.
-
-### Added
 - One-click meetings, pre-join check, gallery grid, mute and camera controls (`main`)
 - CI: build, unit tests and API smoke test on every PR (#1)
 - Screen sharing and in-call chat (#2)
