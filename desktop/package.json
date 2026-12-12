@@ -1,5 +1,5 @@
 {
-  "name": "desktop",
+  "name": "openhuddle-desktop",
   "productName": "OpenHuddle",
   "version": "0.1.0",
   "private": true,
@@ -62,7 +62,8 @@
       "target": [
         "AppImage",
         "deb"
-      ]
+      ],
+      "maintainer": "OpenHuddle <spade-codee@users.noreply.github.com>"
     },
     "protocols": [
       {
@@ -80,7 +81,10 @@
         "releaseType": "release"
       }
     ],
-    "electronVersion": "45.6.1"
+    "electronVersion": "45.6.1",
+    "deb": {
+      "artifactName": "OpenHuddle-${version}-${arch}.deb"
+    }
   },
   "dependencies": {
     "electron-updater": "^6.8.11"

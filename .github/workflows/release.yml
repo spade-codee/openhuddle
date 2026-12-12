@@ -32,7 +32,14 @@ jobs:
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version -w desktop
       - name: Build and publish installers
         working-directory: desktop
-        run: npx electron-builder --publish always
+        shell: bash
+        run: |
+          # Without signing secrets these are empty strings, which electron-builder reads as a
+          # certificate path ("not a file"). Unset them so unsigned builds work.
+          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            [ -z "${!v}" ] && unset "$v"
+          done
+          npx electron-builder --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # macOS signing/notarisation: add these repository secrets to sign builds.
