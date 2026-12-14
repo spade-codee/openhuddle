@@ -14,10 +14,12 @@
 
 <p align="center">
   <b>OpenHuddle</b> is an open-source Zoom alternative you run on your own server.<br>
-  Start a meeting in one click, share the link, and keep every byte of video on infrastructure you control.
+  Start a meeting in one click, share the link, and keep every byte of video on infrastructure you control.<br>
+  <b>End-to-end encryption</b>, <b>live captions</b> and <b>AI notes from your own model</b>, free, with no account.
 </p>
 
 <p align="center">
+  <a href="#download">Download</a> ·
   <a href="#-quick-start">Quick start</a> ·
   <a href="#-features">Features</a> ·
   <a href="#-deploy-to-production">Deploy</a> ·
@@ -31,6 +33,20 @@
 </p>
 
 ---
+
+<a id="download"></a>
+
+## ⬇️ Download
+
+| | |
+|---|---|
+| 🌐 **Server** (web app + API) | `docker pull ghcr.io/spade-codee/openhuddle:latest`, then follow [Deploy to production](#-deploy-to-production) |
+| 🍎 **macOS** (Apple Silicon and Intel) | `.dmg` from the [latest release](https://github.com/spade-codee/openhuddle/releases/latest) |
+| 🪟 **Windows** | `OpenHuddle-Setup-….exe` from the [latest release](https://github.com/spade-codee/openhuddle/releases/latest) |
+| 🐧 **Linux** | `.AppImage` or `.deb` from the [latest release](https://github.com/spade-codee/openhuddle/releases/latest) |
+| 📱 **Phones** | Open your server in Chrome or Safari and choose **Install app** / **Add to Home Screen** |
+
+The desktop apps update themselves. Early builds aren't code-signed yet: on macOS right-click → **Open**; on Windows choose **More info → Run anyway**.
 
 ## ✨ Features
 
