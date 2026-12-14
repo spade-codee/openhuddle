@@ -1,6 +1,6 @@
 {
   "name": "openhuddle",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "OpenHuddle: an open-source video meeting app (Zoom alternative) built on LiveKit.",
   "license": "MIT",

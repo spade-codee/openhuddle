@@ -4,6 +4,8 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-14
+
 ### Fixed
 - macOS: builds for Intel Macs as well as Apple Silicon, and a `.zip` alongside the `.dmg` so the desktop app can update itself on macOS
 
@@ -45,5 +47,6 @@ First release.
 - Server hardening: per-IP rate limits on public endpoints, security headers, trusted-proxy setting
 - Playwright end-to-end tests, release pipeline (desktop installers + GHCR image), desktop auto-update (#14)
 
-[Unreleased]: https://github.com/spade-codee/openhuddle/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/spade-codee/openhuddle/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/spade-codee/openhuddle/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/spade-codee/openhuddle/releases/tag/v0.1.0
