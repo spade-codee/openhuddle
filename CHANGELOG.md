@@ -4,6 +4,12 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [Unreleased]
 
+### Fixed
+- macOS: builds for Intel Macs as well as Apple Silicon, and a `.zip` alongside the `.dmg` so the desktop app can update itself on macOS
+
+### Changed
+- livekit-client 2.26.3, Vite 8.4.2
+
 ## [0.1.0] - 2026-12-12
 
 First release.
