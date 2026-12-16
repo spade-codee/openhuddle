@@ -454,5 +454,14 @@
     "close": "Fermer la mini-fenêtre",
     "back": "Retour à l'appel",
     "backTitle": "Double-cliquez pour revenir à l'appel"
+  },
+  "invite": {
+    "hostInviting": "{{host}} vous invite à une réunion OpenHuddle.",
+    "youreInvited": "Vous êtes invité à une réunion OpenHuddle.",
+    "topic": "Sujet : {{title}}",
+    "time": "Date : {{when}} ({{minutes}} min)",
+    "join": "Rejoindre : {{link}}",
+    "code": "Code de la réunion : {{room}}",
+    "passcode": "Code secret : {{passcode}}"
   }
 }

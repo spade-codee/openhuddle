@@ -29,7 +29,8 @@
       "build/icon.png",
       "links.js",
       "picker.html",
-      "picker-preload.js"
+      "picker-preload.js",
+      "i18n.js"
     ],
     "directories": {
       "output": "dist",

@@ -7,6 +7,8 @@ All notable changes to this project are documented here. This project follows [S
 ## [0.1.1] - 2026-12-16
 
 ### Added
+- The desktop app's own windows, dialogs and menu (server setup, screen picker, update checks, server switching) follow the system language: English, French, Spanish, Portuguese or German.
+- Meeting invitations (copied text and calendar files) are written in your language.
 - Automated accessibility tests (axe, WCAG 2.1 AA) for home, scheduling, pre-join, passcode, waiting room, encryption-key prompt and error screens
 
 ### Security

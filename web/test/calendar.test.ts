@@ -73,3 +73,21 @@ describe('links and text', () => {
     expect(inviteText({ ...m, host: undefined }, 'UTC')).toContain("You're invited");
   });
 });
+
+import i18n from '../src/i18n';
+import fr from '../src/locales/fr.json';
+
+describe('inviteText in other languages', () => {
+  it("writes the invitation in the host's language", () => {
+    i18n.addResourceBundle('fr', 'translation', fr, true, true);
+    const text = inviteText(
+      { title: 'Revue', start: new Date(Date.UTC(2026, 11, 16, 9, 0)), minutes: 30, link: 'https://meet.example.com/abc-defg-hij', room: 'abc-defg-hij', passcode: 'Sesame42', host: 'Ada' },
+      'UTC',
+      'fr',
+    );
+    expect(text).toContain('Ada vous invite à une réunion OpenHuddle.');
+    expect(text).toContain('Sujet : Revue');
+    expect(text).toContain('Code secret : Sesame42');
+    expect(text).toMatch(/décembre 2026/);
+  });
+});

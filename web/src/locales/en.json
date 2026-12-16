@@ -443,5 +443,14 @@
     "close": "Close mini window",
     "back": "Back to call",
     "backTitle": "Double-click to go back to the call"
+  },
+  "invite": {
+    "hostInviting": "{{host}} is inviting you to an OpenHuddle meeting.",
+    "youreInvited": "You're invited to an OpenHuddle meeting.",
+    "topic": "Topic: {{title}}",
+    "time": "Time: {{when}} ({{minutes}} min)",
+    "join": "Join: {{link}}",
+    "code": "Meeting code: {{room}}",
+    "passcode": "Passcode: {{passcode}}"
   }
 }
