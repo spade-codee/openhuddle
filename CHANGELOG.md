@@ -4,7 +4,10 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [Unreleased]
 
-## [0.1.1] - 2026-12-14
+## [0.1.1] - 2026-12-16
+
+### Security
+- Patched dependency advisories in the whiteboard (lodash-es 4.18.1, nanoid 3.3.20 / 5.1.16) and desktop auto-updater (semver 7.8.6); high-severity advisories 10 → 1 (build-time only)
 
 ### Fixed
 - macOS: builds for Intel Macs as well as Apple Silicon, and a `.zip` alongside the `.dmg` so the desktop app can update itself on macOS
