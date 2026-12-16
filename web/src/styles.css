@@ -621,3 +621,12 @@ kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .7
 .pip-controls { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 8px; background: var(--panel); }
 .pip-controls .round { width: 40px; height: 40px; }
 .pip-controls .round.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+/* Keyboard focus: a clear ring everywhere (WCAG 2.4.7 / 2.4.11). Mouse clicks don't show it. */
+:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+:is(input, select, textarea):focus-visible { outline: 2px solid var(--accent-hi) !important; outline-offset: 1px; }
+.palette-input:focus-visible { outline: none !important; box-shadow: inset 0 -2px 0 var(--accent-hi); }
+/* Reduced motion: no slide-in or pop animations. */
+@media (prefers-reduced-motion: reduce) {
+  .notice, .hand-badge, .caption-line, .palette, .leave-menu, .settings-pop, .more-actions.open { animation: none !important; transition: none !important; }
+}

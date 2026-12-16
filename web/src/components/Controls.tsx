@@ -69,6 +69,30 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
   });
   const [settings, setSettings] = useState(false);
   const [more, setMore] = useState(false);
+
+  // Escape closes whichever popup is open (settings, More, reactions, leave menu) and puts
+  // keyboard focus back on the button that opened it.
+  useEffect(() => {
+    if (!settings && !more && !tray && !leaveMenu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const trigger = settings
+        ? '.controls [data-popup="settings"]'
+        : leaveMenu
+          ? '.controls .leave'
+          : tray
+            ? '.controls [data-popup="reactions"]'
+            : '.controls .more-btn';
+      setSettings(false);
+      setMore(false);
+      setTray(false);
+      setLeaveMenu(false);
+      setConfirmEnd(false);
+      document.querySelector<HTMLElement>(trigger)?.focus();
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [settings, more, tray, leaveMenu]);
   const [error, setError] = useState('');
 
   async function toggle(tr: { toggle: () => Promise<unknown> }, what: string) {
@@ -179,7 +203,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
             ))}
           </div>
         )}
-        <button className={`round ${tray ? 'active' : ''}`} onClick={() => setTray((v) => !v)} title={t('controls.reactions')} aria-expanded={tray} aria-label={t('controls.reactions')}>
+        <button className={`round ${tray ? 'active' : ''}`} onClick={() => setTray((v) => !v)} data-popup="reactions" title={t('controls.reactions')} aria-expanded={tray} aria-label={t('controls.reactions')}>
           <SmileIcon />
         </button>
       </div>
@@ -286,7 +310,7 @@ export default function Controls({ chatOpen, unread, onToggleChat, onReact, reco
       <button className={`round ${settings ? 'active' : ''}`} onClick={() => {
           setSettings((s) => !s);
           setMore(false);
-        }} title={t('settings.title')} aria-label={t('settings.title')}>
+        }} title={t('settings.title')} aria-label={t('settings.title')} data-popup="settings" aria-expanded={settings}>
         <GearIcon />
       </button>
       </div>
