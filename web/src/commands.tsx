@@ -1,6 +1,6 @@
 // Command palette (⌘/Ctrl+K) and keyboard-shortcut sheet (?). Components register what they can do
 // with useCommands(); the palette lists everything that's currently available.
-import { createContext, MutableRefObject, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, MutableRefObject, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { rank } from './fuzzy';
 
@@ -42,7 +42,16 @@ const typingIn = (t: EventTarget | null) => t instanceof HTMLElement && !!t.clos
 
 export function CommandsProvider({ children }: { children: ReactNode }) {
   const owners = useRef(new Map<string, MutableRefObject<Command[]>>());
-  const [open, setOpen] = useState<'palette' | 'shortcuts' | null>(null);
+  const [open, setOpenState] = useState<'palette' | 'shortcuts' | null>(null);
+  const returnTo = useRef<HTMLElement | null>(null);
+  // Remember what had focus *before* a dialog opens (its own input grabs focus right away).
+  const setOpen = useCallback((next: typeof open | ((o: typeof open) => typeof open)) => {
+    setOpenState((o) => {
+      const v = typeof next === 'function' ? next(o) : next;
+      if (v && !o && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) returnTo.current = document.activeElement;
+      return v;
+    });
+  }, []);
   const reg = useMemo<Registry>(
     () => ({
       add: (o, r) => owners.current.set(o, r),
@@ -50,7 +59,7 @@ export function CommandsProvider({ children }: { children: ReactNode }) {
       openPalette: () => setOpen('palette'),
       openShortcuts: () => setOpen('shortcuts'),
     }),
-    [],
+    [setOpen],
   );
 
   useEffect(() => {
@@ -65,9 +74,17 @@ export function CommandsProvider({ children }: { children: ReactNode }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, []);
+  }, [setOpen]);
 
   const all = useCallback(() => [...owners.current.values()].flatMap((r) => r.current), []);
+  // Return keyboard focus to wherever it was before the palette or sheet opened.
+  useEffect(() => {
+    if (!open && returnTo.current) {
+      const el = returnTo.current;
+      returnTo.current = null;
+      if (el.isConnected) el.focus();
+    }
+  }, [open]);
 
   return (
     <Ctx.Provider value={reg}>
@@ -98,7 +115,7 @@ function Palette({ commands, onClose }: { commands: Command[]; onClose: () => vo
 
   return (
     <div className="palette-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="palette" role="dialog" aria-modal="true" aria-label={t('palette.title')}>
+      <div className="palette" role="dialog" aria-modal="true" aria-label={t('palette.title')} onKeyDown={trapTab}>
         <input
           autoFocus
           className="palette-input"
@@ -166,7 +183,7 @@ function Shortcuts({ commands, onClose }: { commands: Command[]; onClose: () => 
   }, [onClose]);
   return (
     <div className="palette-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="palette shortcuts" role="dialog" aria-modal="true" aria-label={t('palette.shortcuts')}>
+      <div className="palette shortcuts" role="dialog" aria-modal="true" aria-label={t('palette.shortcuts')} onKeyDown={trapTab}>
         <div className="chat-head">
           <strong>⌨️ {t('palette.shortcuts')}</strong>
           <button className="linkish" onClick={onClose} autoFocus>
@@ -184,4 +201,22 @@ function Shortcuts({ commands, onClose }: { commands: Command[]; onClose: () => 
       </div>
     </div>
   );
+}
+
+/** Keeps Tab / Shift+Tab inside a modal dialog. */
+function trapTab(e: React.KeyboardEvent<HTMLElement>) {
+  if (e.key !== 'Tab') return;
+  const items = [...e.currentTarget.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')].filter(
+    (el) => !el.hasAttribute('disabled'),
+  );
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
 }

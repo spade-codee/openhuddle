@@ -6,10 +6,14 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [0.1.1] - 2026-12-16
 
+### Added
+- Automated accessibility tests (axe, WCAG 2.1 AA) for home, scheduling, pre-join, passcode, waiting room, encryption-key prompt and error screens
+
 ### Security
 - Patched dependency advisories in the whiteboard (lodash-es 4.18.1, nanoid 3.3.20 / 5.1.16) and desktop auto-updater (semver 7.8.6); high-severity advisories 10 → 1 (build-time only)
 
 ### Fixed
+- Accessibility: Escape closes the settings, reactions, More and leave popups and returns focus to their button; the command palette and shortcut sheet keep Tab inside and give focus back when closed; clear focus rings on every control and text field; fewer animations with reduced motion
 - macOS: builds for Intel Macs as well as Apple Silicon, and a `.zip` alongside the `.dmg` so the desktop app can update itself on macOS
 
 ### Changed
