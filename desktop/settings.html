@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
-    <title>OpenHuddle – Server</title>
+    <title data-t="title">OpenHuddle – Server</title>
     <style>
       :root { color-scheme: dark; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
       body { margin: 0; height: 100vh; display: grid; place-items: center; background: #0f0f12; color: #eef1f6; }
@@ -20,23 +20,43 @@
   </head>
   <body>
     <form id="f">
-      <h1>Connect to your OpenHuddle server</h1>
+      <h1 data-t="heading">Connect to your OpenHuddle server</h1>
       <p class="warn" id="reason"></p>
-      <p>Enter the address of the server that hosts your meetings, for example <b>meet.yourcompany.com</b> or <b>localhost:3000</b> for local testing.</p>
+      <p id="intro">Enter the address of the server that hosts your meetings, for example <b>meet.yourcompany.com</b> or <b>localhost:3000</b> for local testing.</p>
       <input id="url" placeholder="meet.example.com" autofocus />
-      <button type="submit">Connect</button>
+      <button type="submit" data-t="connect">Connect</button>
       <p class="err" id="err"></p>
     </form>
     <script>
       const q = new URLSearchParams(location.search);
+      // Translated strings come from the app in the URL (see main.js pageStrings).
+      let T = {};
+      try {
+        T = JSON.parse(q.get('t') || '{}');
+      } catch {}
+      const tr = (k, fallback) => (typeof T[k] === 'string' ? T[k] : fallback);
+      if (q.get('lang')) document.documentElement.lang = q.get('lang');
+      for (const n of document.querySelectorAll('[data-t]')) n.textContent = tr(n.dataset.t, n.textContent);
+      if (T.intro) {
+        // "{a}" and "{b}" become the bold example addresses; the rest is plain text.
+        const intro = document.getElementById('intro');
+        intro.replaceChildren();
+        for (const part of T.intro.split(/(\{a\}|\{b\})/)) {
+          if (part === '{a}' || part === '{b}') {
+            const b = document.createElement('b');
+            b.textContent = part === '{a}' ? 'meet.yourcompany.com' : 'localhost:3000';
+            intro.append(b);
+          } else intro.append(part);
+        }
+      }
       document.getElementById('url').value = q.get('current') || '';
       document.getElementById('reason').textContent = q.get('reason') || '';
       document.getElementById('f').addEventListener('submit', async (e) => {
         e.preventDefault();
         const err = document.getElementById('err');
-        err.textContent = 'Connecting…';
+        err.textContent = tr('connecting', 'Connecting…');
         const r = await window.openhuddleDesktop.setServer(document.getElementById('url').value);
-        err.textContent = r && r.ok ? '' : (r && r.error) || 'Could not connect.';
+        err.textContent = r && r.ok ? '' : (r && r.error) || tr('failed', 'Could not connect.');
       });
     </script>
   </body>

@@ -11,6 +11,14 @@ const path = require('node:path');
 
 const DEFAULT_URL = process.env.OPENHUDDLE_URL || 'http://localhost:3000';
 const { PROTOCOL, normalizeUrl, parseDeepLink } = require('./links');
+const i18n = require('./i18n');
+
+// The app's own windows, dialogs and menu follow the system language.
+const lang = () => i18n.pick(typeof app.getPreferredSystemLanguages === 'function' ? app.getPreferredSystemLanguages() : [app.getLocale()]);
+const tr = (key, vars) => i18n.t(lang(), key, vars);
+/** The strings a local page needs, passed in its URL (the pages' CSP allows no external scripts). */
+const pageStrings = (prefix) =>
+  JSON.stringify(Object.fromEntries(Object.keys(i18n.STRINGS.en).filter((k) => k.startsWith(prefix)).map((k) => [k.slice(prefix.length), tr(k)])));
 
 // Auto-updates from GitHub Releases (installed builds only; never in dev).
 let autoUpdater = null;
@@ -22,17 +30,17 @@ try {
 
 function checkForUpdates(manual = false) {
   if (!autoUpdater || !app.isPackaged) {
-    if (manual) dialog.showMessageBox(win, { message: 'Updates are only available in installed builds.' });
+    if (manual) dialog.showMessageBox(win, { message: tr('main.updatesInstalledOnly') });
     return;
   }
   autoUpdater.autoDownload = true;
   autoUpdater
     .checkForUpdatesAndNotify()
     .then((r) => {
-      if (manual && !r?.updateInfo?.version) dialog.showMessageBox(win, { message: "You're on the latest version." });
+      if (manual && !r?.updateInfo?.version) dialog.showMessageBox(win, { message: tr('main.upToDate') });
     })
     .catch((err) => {
-      if (manual) dialog.showMessageBox(win, { type: 'warning', message: "Couldn't check for updates.", detail: String(err?.message || err) });
+      if (manual) dialog.showMessageBox(win, { type: 'warning', message: tr('main.updateFailed'), detail: String(err?.message || err) });
     });
 }
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
@@ -58,7 +66,7 @@ let pendingLink = null; // a link that arrived before the window was ready
 
 function showSettings(reason) {
   win.loadFile(path.join(__dirname, 'settings.html'), {
-    query: { current: serverUrl(), reason: reason || '' },
+    query: { current: serverUrl(), reason: reason || '', lang: lang(), t: pageStrings('settings.') },
   });
 }
 
@@ -66,7 +74,7 @@ async function openServer(pathAndQuery = '') {
   try {
     await win.loadURL(serverUrl() + pathAndQuery);
   } catch {
-    showSettings(`Couldn't reach ${serverUrl()}.`);
+    showSettings(tr('main.couldNotReach', { server: serverUrl() }));
   }
 }
 
@@ -83,11 +91,11 @@ async function handleDeepLink(raw) {
   if (link.server && link.server !== serverUrl()) {
     const { response } = await dialog.showMessageBox(win, {
       type: 'question',
-      buttons: ['Switch server', 'Cancel'],
+      buttons: [tr('main.switchServer'), tr('main.cancel')],
       defaultId: 0,
       cancelId: 1,
-      message: `This meeting is on ${link.server}`,
-      detail: `OpenHuddle is currently connected to ${serverUrl()}. Switch to ${link.server} to join?`,
+      message: tr('main.meetingOn', { server: link.server }),
+      detail: tr('main.switchDetail', { current: serverUrl(), server: link.server }),
     });
     if (response !== 0) return;
     writeSettings({ ...readSettings(), serverUrl: link.server });
@@ -112,7 +120,7 @@ function pickSource(sources) {
       resizable: true,
       minimizable: false,
       maximizable: false,
-      title: 'Share your screen',
+      title: tr('picker.title'),
       backgroundColor: '#0f1115',
       webPreferences: { preload: path.join(__dirname, 'picker-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
     });
@@ -124,7 +132,7 @@ function pickSource(sources) {
         picker = null;
       }
     });
-    pw.loadFile(path.join(__dirname, 'picker.html'));
+    pw.loadFile(path.join(__dirname, 'picker.html'), { query: { lang: lang(), t: pageStrings('picker.') } });
   });
 }
 
@@ -232,18 +240,18 @@ function buildMenu() {
   const template = [
     ...(isMac ? [{ role: 'appMenu' }] : []),
     {
-      label: 'File',
+      label: tr('menu.file'),
       submenu: [
-        { label: 'Home', accelerator: 'CmdOrCtrl+Shift+H', click: () => openServer() },
-        { label: 'Change Server…', click: () => showSettings('') },
-        { label: 'Check for Updates…', click: () => checkForUpdates(true) },
+        { label: tr('menu.home'), accelerator: 'CmdOrCtrl+Shift+H', click: () => openServer() },
+        { label: tr('menu.changeServer'), click: () => showSettings('') },
+        { label: tr('menu.checkUpdates'), click: () => checkForUpdates(true) },
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
     },
     { role: 'editMenu' },
     {
-      label: 'View',
+      label: tr('menu.view'),
       submenu: [{ role: 'reload' }, { role: 'togglefullscreen' }, { type: 'separator' }, { role: 'toggleDevTools' }],
     },
     { role: 'windowMenu' },
@@ -253,9 +261,9 @@ function buildMenu() {
 
 ipcMain.handle('openhuddle:set-server', async (e, raw) => {
   // Only the bundled settings page may change the server.
-  if (!e.senderFrame || !e.senderFrame.url.startsWith('file:')) return { ok: false, error: 'Not allowed.' };
+  if (!e.senderFrame || !e.senderFrame.url.startsWith('file:')) return { ok: false, error: tr('settings.notAllowed') };
   const url = normalizeUrl(raw);
-  if (!url) return { ok: false, error: 'That doesn’t look like a valid web address.' };
+  if (!url) return { ok: false, error: tr('settings.invalidUrl') };
   writeSettings({ ...readSettings(), serverUrl: url });
   await openServer();
   return { ok: true };

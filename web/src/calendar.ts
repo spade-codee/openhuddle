@@ -1,4 +1,5 @@
 // Calendar invites for scheduled meetings: .ics file, Google / Outlook links, and invite text.
+import i18n from './i18n';
 
 export type MeetingInvite = {
   title: string;
@@ -43,8 +44,10 @@ export function icsFold(line: string) {
   return out.join('\r\n ');
 }
 
-export function inviteText(m: MeetingInvite, timeZone?: string) {
-  const when = m.start.toLocaleString([], {
+/** The invitation text, in the host's interface language unless another is given. */
+export function inviteText(m: MeetingInvite, timeZone?: string, lng: string = i18n.resolvedLanguage || 'en') {
+  const t = i18n.getFixedT(lng);
+  const when = m.start.toLocaleString(lng, {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -55,14 +58,14 @@ export function inviteText(m: MeetingInvite, timeZone?: string) {
     ...(timeZone ? { timeZone } : {}),
   });
   return [
-    m.host ? `${m.host} is inviting you to an OpenHuddle meeting.` : "You're invited to an OpenHuddle meeting.",
+    m.host ? t('invite.hostInviting', { host: m.host }) : t('invite.youreInvited'),
     '',
-    `Topic: ${m.title}`,
-    `Time: ${when} (${m.minutes} min)`,
+    t('invite.topic', { title: m.title }),
+    t('invite.time', { when, minutes: m.minutes }),
     '',
-    `Join: ${m.link}`,
-    `Meeting code: ${m.room}`,
-    ...(m.passcode ? [`Passcode: ${m.passcode}`] : []),
+    t('invite.join', { link: m.link }),
+    t('invite.code', { room: m.room }),
+    ...(m.passcode ? [t('invite.passcode', { passcode: m.passcode })] : []),
   ].join('\n');
 }
 

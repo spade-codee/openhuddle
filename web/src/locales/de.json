@@ -443,5 +443,14 @@
     "close": "Minifenster schließen",
     "back": "Zurück zum Anruf",
     "backTitle": "Doppelklicken, um zum Anruf zurückzukehren"
+  },
+  "invite": {
+    "hostInviting": "{{host}} lädt dich zu einem OpenHuddle-Meeting ein.",
+    "youreInvited": "Du bist zu einem OpenHuddle-Meeting eingeladen.",
+    "topic": "Thema: {{title}}",
+    "time": "Zeit: {{when}} ({{minutes}} Min.)",
+    "join": "Beitreten: {{link}}",
+    "code": "Meeting-Code: {{room}}",
+    "passcode": "Kennwort: {{passcode}}"
   }
 }

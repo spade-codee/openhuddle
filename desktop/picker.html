@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
-    <title>Share your screen</title>
+    <title data-t="title">Share your screen</title>
     <style>
       :root { color-scheme: dark; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
       * { box-sizing: border-box; }
@@ -32,19 +32,28 @@
   </head>
   <body>
     <header>
-      <h1>Choose what to share</h1>
+      <h1 data-t="heading">Choose what to share</h1>
       <div class="tabs" role="tablist">
-        <button class="on" data-kind="screen" role="tab" aria-selected="true">Entire screen</button>
-        <button data-kind="window" role="tab" aria-selected="false">Window</button>
+        <button class="on" data-kind="screen" role="tab" aria-selected="true" data-t="screen">Entire screen</button>
+        <button data-kind="window" role="tab" aria-selected="false" data-t="window">Window</button>
       </div>
     </header>
     <main id="grid" role="listbox" aria-label="Screens and windows"></main>
     <footer>
-      <label id="audioWrap" hidden><input type="checkbox" id="audio" /> Share computer sound</label>
-      <button id="cancel" type="button">Cancel</button>
-      <button id="share" class="primary" type="button" disabled>Share</button>
+      <label id="audioWrap" hidden><input type="checkbox" id="audio" /> <span data-t="audio">Share computer sound</span></label>
+      <button id="cancel" type="button" data-t="cancel">Cancel</button>
+      <button id="share" class="primary" type="button" disabled data-t="share">Share</button>
     </footer>
     <script>
+      // Translated strings come from the app in the URL (see main.js pageStrings).
+      const params = new URLSearchParams(location.search);
+      let T = {};
+      try {
+        T = JSON.parse(params.get('t') || '{}');
+      } catch {}
+      const tr = (k, fallback) => (typeof T[k] === 'string' ? T[k] : fallback);
+      if (params.get('lang')) document.documentElement.lang = params.get('lang');
+      for (const n of document.querySelectorAll('[data-t]')) n.textContent = tr(n.dataset.t, n.textContent);
       const api = window.openhuddlePicker;
       const grid = document.getElementById('grid');
       const shareBtn = document.getElementById('share');
@@ -70,8 +79,8 @@
               className: 'empty',
               textContent:
                 kind === 'window'
-                  ? 'No windows to share.'
-                  : 'No screens found. On macOS, allow OpenHuddle in System Settings → Privacy & Security → Screen & System Audio Recording, then restart the app.',
+                  ? tr('noWindows', 'No windows to share.')
+                  : tr('noScreens', 'No screens found. On macOS, allow OpenHuddle in System Settings → Privacy & Security → Screen & System Audio Recording, then restart the app.'),
             }),
           );
           return;

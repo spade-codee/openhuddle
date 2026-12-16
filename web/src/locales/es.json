@@ -454,5 +454,14 @@
     "close": "Cerrar minirreproductor",
     "back": "Volver a la llamada",
     "backTitle": "Doble clic para volver a la llamada"
+  },
+  "invite": {
+    "hostInviting": "{{host}} te invita a una reunión de OpenHuddle.",
+    "youreInvited": "Estás invitado a una reunión de OpenHuddle.",
+    "topic": "Tema: {{title}}",
+    "time": "Hora: {{when}} ({{minutes}} min)",
+    "join": "Unirse: {{link}}",
+    "code": "Código de la reunión: {{room}}",
+    "passcode": "Código de acceso: {{passcode}}"
   }
 }
