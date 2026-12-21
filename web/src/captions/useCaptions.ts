@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDataChannel, useLocalParticipant, useRoomContext } from '@livekit/components-react';
 import { Participant, RoomEvent } from 'livekit-client';
 import { prefs } from '../lib';
+import { isConnected, whenConnected } from '../connected';
 import i18n from '../i18n';
 import { captureTrack } from './capture';
 import { cleanCaption, formatTranscript, Segmenter, type Segment, type TranscriptLine } from './segmenter';
@@ -81,7 +82,7 @@ export function useCaptions(roomName: string, notify?: (text: string, ms?: numbe
   useEffect(() => {
     const announce = (to?: string[]) =>
       sendRef.current(enc.encode(JSON.stringify({ k: 'want', on })), { reliable: true, topic: 'captions', destinationIdentities: to }).catch(() => {});
-    announce();
+    const cancel = whenConnected(room, () => announce()); // never before connecting (see connected.ts)
     const joined = (p: Participant) => on && announce([p.identity]);
     const left = (p: Participant) =>
       setWanters((cur) => {
@@ -93,6 +94,7 @@ export function useCaptions(roomName: string, notify?: (text: string, ms?: numbe
     room.on(RoomEvent.ParticipantConnected, joined);
     room.on(RoomEvent.ParticipantDisconnected, left);
     return () => {
+      cancel();
       room.off(RoomEvent.ParticipantConnected, joined);
       room.off(RoomEvent.ParticipantDisconnected, left);
     };
@@ -126,7 +128,7 @@ export function useCaptions(roomName: string, notify?: (text: string, ms?: numbe
     const emit = (seq: number, text: string, final: boolean) => {
       show(me, 'You', seq, text, final);
       const to = [...wantersRef.current].filter((id) => id !== me);
-      if (to.length)
+      if (to.length && isConnected(room))
         sendRef.current(enc.encode(JSON.stringify({ k: 'line', seq, text, final })), { reliable: true, topic: 'captions', destinationIdentities: to }).catch(() => {});
     };
     const handle = (s: Segment) => {

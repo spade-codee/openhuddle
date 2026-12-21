@@ -60,58 +60,13 @@ async function openChat(page: Page) {
   return chat;
 }
 
-async function diag(page: Page, label: string) {
-  const d = await page.evaluate(() => {
-    const r = (window as any).__lkRoom;
-    if (!r) return 'no room';
-    const exts = [...(r.installedExtensions?.values?.() ?? [])];
-    const out = exts.find((x: any) => x?.outgoing)?.outgoing;
-    return JSON.stringify({
-      state: r.state,
-      engineHasPc: !!r.engine?.pcManager,
-      lpEngineSame: r.localParticipant?.engine === r.engine,
-      outgoingEngineSame: out ? out.engine === r.engine : 'no outgoing',
-      outgoingEngineHasPc: out ? !!out.engine?.pcManager : null,
-      lpHasSendText: typeof r.localParticipant?.sendText,
-      extCount: exts.length,
-    });
-  });
-  console.log(`[diag ${label}] ${d}`);
-  const log = await page.evaluate(() => ((window as any).__ensureLog || []).slice(0, 4).join('\n---\n'));
-  console.log(`[ensure-log ${label}]\n${log}`);
-  const probe = await page.evaluate(async () => {
-    const r = (window as any).__lkRoom;
-    const res: string[] = [];
-    const eng = r.engine;
-    const origEnsure = eng.constructor.prototype.ensureDataTransportConnected;
-    eng.constructor.prototype.ensureDataTransportConnected = function (...a: unknown[]) {
-      res.push(`ensure on engine same=${this === r.engine} hasPc=${!!this.pcManager} closed=${this.isClosed}`);
-      return origEnsure.apply(this, a);
-    };
-    for (const [name, opts] of [
-      ['plain', { topic: 'diag' }],
-      ['lk.chat', { topic: 'lk.chat' }],
-    ] as const) {
-      try {
-        await r.localParticipant.sendText('probe', opts);
-        res.push(`${name}: ok`);
-      } catch (e) {
-        res.push(`${name}: ${(e as Error).message}`);
-      }
-    }
-    eng.constructor.prototype.ensureDataTransportConnected = origEnsure;
-    return res.join(' | ');
-  });
-  console.log(`[probe ${label}] ${probe}`);
-}
-
 async function say(page: Page, text: string) {
-  await diag(page, 'before send');
+  // A failed send shows this note in the sender's chat; fail fast with it rather than time out later.
   const chat = await openChat(page);
   await chat.getByLabel('Message', { exact: true }).fill(text);
   await chat.getByRole('button', { name: 'Send message' }).click();
-  await page.waitForTimeout(1500);
-  console.log(`[sender chat] ${(await chat.innerText()).replace(/\s+/g, ' ').slice(0, 300)}`);
+  await expect(chat.getByText(/not sent/i)).toHaveCount(0);
+  await expect(chat).toContainText(text);
   return chat;
 }
 

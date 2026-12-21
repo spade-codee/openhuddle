@@ -6,8 +6,7 @@ export default defineConfig({
   plugins: [react()],
   // One React for everything (Excalidraw's deps would otherwise pick up a second, hoisted copy).
   resolve: { dedupe: ['react', 'react-dom'] },
-  build: {
-    sourcemap: process.env.E2E_LIVEKIT ? true : undefined, chunkSizeWarningLimit: 1200 },
+  build: { chunkSizeWarningLimit: 1200 },
   server: {
     host: true,
     port: 5173,
