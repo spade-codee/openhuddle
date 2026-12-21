@@ -97,11 +97,14 @@ test('two people: video and audio both ways, chat, a shared file, and leaving', 
   // File sharing: Bob sends a file, Ada downloads exactly those bytes.
   await bobChat.locator('input[type=file]').setInputFiles({ name: 'agenda.txt', mimeType: 'text/plain', buffer: Buffer.from('1. Ship 0.1.2\n') });
   await bobChat.getByRole('button', { name: 'Send message' }).click();
+  await expect(bobChat.getByText(/not sent/i)).toHaveCount(0);
   const adaChat = ada.getByRole('complementary', { name: 'In-call chat' });
   const link = adaChat.locator('a[download="agenda.txt"]');
   await expect(link).toBeVisible({ timeout: 20_000 });
   const [download] = await Promise.all([ada.waitForEvent('download'), link.click()]);
   expect(readFileSync((await download.path())!, 'utf8')).toBe('1. Ship 0.1.2\n');
+  // A file sent without a message shows just the file, not its name repeated as text.
+  await expect(adaChat.locator('.msg-body', { hasText: 'agenda.txt' })).toHaveCount(0);
 
   // Leaving
   await bob.getByRole('button', { name: 'Leave meeting' }).click();

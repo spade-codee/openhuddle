@@ -10,6 +10,9 @@ import { formatBytes, isPreviewableImage, linkify, MAX_FILE_BYTES, MAX_FILES } f
 import { FileIcon, PaperclipIcon, SendIcon } from './Icons';
 
 export const DM_ATTR = 'oh-dm'; // attribute carrying the recipient's identity on private messages
+// Marks a message that is only files: its text is just the file names, so receivers get it at all
+// (a text stream with no text never reaches the other side) and the chat shows only the files.
+export const FILES_ONLY_ATTR = 'oh-files-only';
 
 type Props = {
   messages: ReceivedChatMessage[];
@@ -82,10 +85,12 @@ export default function Chat({ messages, send, sending, onClose, sentTo, initial
       }
       if (files.length) {
         options.attachments = files;
+        if (!text) options.attributes = { ...options.attributes, [FILES_ONLY_ATTR]: '1' };
         options.onProgress = (p) => setProgress(Math.round(p * 100));
         setProgress(0);
       }
-      const sent = await send(text.slice(0, MAX_LEN), options);
+      const body = text || files.map((f) => f.name).join(', ');
+      const sent = await send(body.slice(0, MAX_LEN), options);
       if (to) sentTo.set(sent.id, nameOf(to)); // keep the name even if they leave later
       setDraft('');
       setFiles([]);
@@ -151,7 +156,7 @@ export default function Chat({ messages, send, sending, onClose, sentTo, initial
               {!grouped && dmTo && (
                 <div className="msg-private">🔒 {m.from?.isLocal ? t('chat.privateTo', { name: dmTo }) : t('chat.privateFromThem')}</div>
               )}
-              {m.message && (
+              {m.message && !m.attributes?.[FILES_ONLY_ATTR] && (
                 <p className="msg-body">
                   {linkify(m.message).map((s, k) =>
                     s.kind === 'link' ? (
