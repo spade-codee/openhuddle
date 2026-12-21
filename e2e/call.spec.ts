@@ -60,7 +60,27 @@ async function openChat(page: Page) {
   return chat;
 }
 
+async function diag(page: Page, label: string) {
+  const d = await page.evaluate(() => {
+    const r = (window as any).__lkRoom;
+    if (!r) return 'no room';
+    const exts = [...(r.installedExtensions?.values?.() ?? [])];
+    const out = exts.find((x: any) => x?.outgoing)?.outgoing;
+    return JSON.stringify({
+      state: r.state,
+      engineHasPc: !!r.engine?.pcManager,
+      lpEngineSame: r.localParticipant?.engine === r.engine,
+      outgoingEngineSame: out ? out.engine === r.engine : 'no outgoing',
+      outgoingEngineHasPc: out ? !!out.engine?.pcManager : null,
+      lpHasSendText: typeof r.localParticipant?.sendText,
+      extCount: exts.length,
+    });
+  });
+  console.log(`[diag ${label}] ${d}`);
+}
+
 async function say(page: Page, text: string) {
+  await diag(page, 'before send');
   const chat = await openChat(page);
   await chat.getByLabel('Message', { exact: true }).fill(text);
   await chat.getByRole('button', { name: 'Send message' }).click();

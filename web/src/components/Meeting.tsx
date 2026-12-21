@@ -14,6 +14,7 @@ import {
   LiveKitRoom,
   RoomAudioRenderer,
   useChat,
+  useRoomContext,
   useConnectionState,
   useLocalParticipant,
   useParticipantAttribute,
@@ -272,6 +273,11 @@ function MeetingBody(props: {
   const isCoHost = !!useParticipantAttribute('cohost', { participant: localParticipant });
   const isHost = isOwner || isCoHost;
   const { chatMessages, send, isSending } = useChat();
+  // TEMP-DIAG
+  const diagRoom = useRoomContext();
+  useEffect(() => {
+    (window as unknown as { __lkRoom: unknown }).__lkRoom = diagRoom;
+  }, [diagRoom]);
   // Private messages this device sent: message id -> recipient (lives for the whole call).
   const sentTo = useRef(new Map<string, string>()).current;
   const [dmTo, setDmTo] = useState('');
