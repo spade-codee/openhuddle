@@ -77,6 +77,30 @@ async function diag(page: Page, label: string) {
     });
   });
   console.log(`[diag ${label}] ${d}`);
+  const probe = await page.evaluate(async () => {
+    const r = (window as any).__lkRoom;
+    const res: string[] = [];
+    const eng = r.engine;
+    const origEnsure = eng.constructor.prototype.ensureDataTransportConnected;
+    eng.constructor.prototype.ensureDataTransportConnected = function (...a: unknown[]) {
+      res.push(`ensure on engine same=${this === r.engine} hasPc=${!!this.pcManager} closed=${this.isClosed}`);
+      return origEnsure.apply(this, a);
+    };
+    for (const [name, opts] of [
+      ['plain', { topic: 'diag' }],
+      ['lk.chat', { topic: 'lk.chat' }],
+    ] as const) {
+      try {
+        await r.localParticipant.sendText('probe', opts);
+        res.push(`${name}: ok`);
+      } catch (e) {
+        res.push(`${name}: ${(e as Error).message}`);
+      }
+    }
+    eng.constructor.prototype.ensureDataTransportConnected = origEnsure;
+    return res.join(' | ');
+  });
+  console.log(`[probe ${label}] ${probe}`);
 }
 
 async function say(page: Page, text: string) {
