@@ -4,6 +4,15 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [Unreleased]
 
+## [Unreleased]
+
+### Fixed
+- **Chat, file sharing, reactions and live captions failed for the whole call** ("Message not sent"). Captions sent a message before the meeting had finished connecting; the LiveKit client remembers that failure and refused every later message. Nothing is sent now until the connection is up.
+- Files sent without a message never reached anyone else. They now arrive and show as just the file.
+
+### Added
+- Automated tests of real calls: two browsers join the same meeting through a real LiveKit server and check video and audio both ways, chat, file sharing, leaving, and an end-to-end encrypted call
+
 ## [0.1.1] - 2026-12-16
 
 ### Added
