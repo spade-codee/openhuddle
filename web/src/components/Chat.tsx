@@ -89,7 +89,8 @@ export default function Chat({ messages, send, sending, onClose, sentTo, initial
       if (to) sentTo.set(sent.id, nameOf(to)); // keep the name even if they leave later
       setDraft('');
       setFiles([]);
-    } catch {
+    } catch (e) {
+      console.warn('[chat] send failed', e);
       setError(files.length ? t('chat.fileNotSent') : t('chat.notSent'));
     } finally {
       setProgress(null);

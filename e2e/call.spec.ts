@@ -15,8 +15,12 @@ async function person(browser: Browser) {
   const page = await ctx.newPage();
   const who = `p${++people}`;
   page.on('pageerror', (e) => console.log(`[${who} pageerror] ${e.message}`));
-  page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning' || /chat|stream|data/i.test(m.text())) console.log(`[${who} ${m.type()}] ${m.text().slice(0, 300)}`);
+  page.on('console', async (m) => {
+    if (m.text().startsWith('[chat] send failed')) {
+      const err = await m.args()[1]?.evaluate((e) => (e instanceof Error ? `${e.name}: ${e.message}\n${e.stack}` : JSON.stringify(e))).catch(() => '?');
+      console.log(`[${who} send error] ${err}`);
+    }
+    if (m.type() === 'error' || m.type() === 'warning' || /chat|stream|data/i.test(m.text())) console.log(`[${who} ${m.type()}] ${m.text().slice(0, 600)}`);
   });
   return page;
 }
