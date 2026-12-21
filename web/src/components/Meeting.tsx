@@ -277,6 +277,20 @@ function MeetingBody(props: {
   const diagRoom = useRoomContext();
   useEffect(() => {
     (window as unknown as { __lkRoom: unknown }).__lkRoom = diagRoom;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const w = window as any;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const eng = (diagRoom as any).engine;
+    w.__ensureLog = w.__ensureLog || [];
+    w.__ensureLog.push(`mount state=${diagRoom.state}`);
+    if (eng && !eng.__wrapped) {
+      eng.__wrapped = true;
+      const orig = eng.ensurePublisherConnected.bind(eng);
+      eng.ensurePublisherConnected = (k: unknown) => {
+        w.__ensureLog.push(`ensurePublisherConnected state=${diagRoom.state} hasPc=${!!eng.pcManager} ${new Error().stack}`);
+        return orig(k);
+      };
+    }
   }, [diagRoom]);
   // Private messages this device sent: message id -> recipient (lives for the whole call).
   const sentTo = useRef(new Map<string, string>()).current;

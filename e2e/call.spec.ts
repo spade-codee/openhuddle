@@ -77,6 +77,8 @@ async function diag(page: Page, label: string) {
     });
   });
   console.log(`[diag ${label}] ${d}`);
+  const log = await page.evaluate(() => ((window as any).__ensureLog || []).slice(0, 4).join('\n---\n'));
+  console.log(`[ensure-log ${label}]\n${log}`);
   const probe = await page.evaluate(async () => {
     const r = (window as any).__lkRoom;
     const res: string[] = [];
