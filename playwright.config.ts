@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// End-to-end tests against the real app server (no LiveKit needed: they cover everything up to
-// connecting to media). Run: npx playwright install chromium && npm run e2e
+// End-to-end tests against the real app server. Most need no LiveKit (they cover everything up to
+// connecting to media); e2e/call.spec.ts runs real calls when E2E_LIVEKIT=1. Run: npx playwright install chromium && npm run e2e
 const PORT = 3100;
 
 export default defineConfig({
@@ -25,7 +25,10 @@ export default defineConfig({
     command: 'npm run build -w web && node server/src/index.js',
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
-    env: { PORT: String(PORT), LIVEKIT_API_KEY: 'e2ekey', LIVEKIT_API_SECRET: 'e2e-secret-that-is-long-enough' },
+    // With a real LiveKit server (E2E_LIVEKIT=1, e.g. `livekit-server --dev`), use its dev keys.
+    env: process.env.E2E_LIVEKIT
+      ? { PORT: String(PORT), LIVEKIT_API_KEY: 'devkey', LIVEKIT_API_SECRET: 'secret' }
+      : { PORT: String(PORT), LIVEKIT_API_KEY: 'e2ekey', LIVEKIT_API_SECRET: 'e2e-secret-that-is-long-enough' },
     timeout: 120_000,
   },
 });

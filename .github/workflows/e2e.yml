@@ -29,3 +29,40 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  # Real calls: two browsers in the same meeting through an actual LiveKit server.
+  calls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Start LiveKit
+        run: |
+          docker run -d --name livekit --network host livekit/livekit-server:latest --dev --bind 0.0.0.0
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:7880 >/dev/null && break; sleep 1; done
+          docker logs livekit | tail -5
+      - name: Install
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run call tests
+        run: npx playwright test e2e/call.spec.ts
+        env:
+          E2E_LIVEKIT: '1'
+      - name: LiveKit logs
+        if: failure()
+        run: docker logs livekit 2>&1 | tail -80
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: call-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
