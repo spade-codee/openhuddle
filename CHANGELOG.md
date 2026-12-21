@@ -4,7 +4,7 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [Unreleased]
 
-## [Unreleased]
+## [0.1.2] - 2026-12-21
 
 ### Fixed
 - **Chat, file sharing, reactions and live captions failed for the whole call** ("Message not sent"). Captions sent a message before the meeting had finished connecting; the LiveKit client remembers that failure and refused every later message. Nothing is sent now until the connection is up.
@@ -65,6 +65,7 @@ First release.
 - Server hardening: per-IP rate limits on public endpoints, security headers, trusted-proxy setting
 - Playwright end-to-end tests, release pipeline (desktop installers + GHCR image), desktop auto-update (#14)
 
-[Unreleased]: https://github.com/spade-codee/openhuddle/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/spade-codee/openhuddle/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/spade-codee/openhuddle/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/spade-codee/openhuddle/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/spade-codee/openhuddle/releases/tag/v0.1.0
