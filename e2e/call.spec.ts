@@ -7,11 +7,17 @@ import { readFileSync } from 'node:fs';
 test.skip(!process.env.E2E_LIVEKIT, 'needs a LiveKit server (set E2E_LIVEKIT=1)');
 test.setTimeout(120_000);
 
+let people = 0;
+
 /** A fresh browser profile per person, so the guest has no host key or saved preferences. */
 async function person(browser: Browser) {
   const ctx = await browser.newContext({ permissions: ['camera', 'microphone'] });
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => console.log(`[pageerror] ${e.message}`));
+  const who = `p${++people}`;
+  page.on('pageerror', (e) => console.log(`[${who} pageerror] ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.type() === 'warning' || /chat|stream|data/i.test(m.text())) console.log(`[${who} ${m.type()}] ${m.text().slice(0, 300)}`);
+  });
   return page;
 }
 
@@ -54,6 +60,8 @@ async function say(page: Page, text: string) {
   const chat = await openChat(page);
   await chat.getByLabel('Message', { exact: true }).fill(text);
   await chat.getByRole('button', { name: 'Send message' }).click();
+  await page.waitForTimeout(1500);
+  console.log(`[sender chat] ${(await chat.innerText()).replace(/\s+/g, ' ').slice(0, 300)}`);
   return chat;
 }
 
