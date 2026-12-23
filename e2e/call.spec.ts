@@ -134,3 +134,125 @@ test('end-to-end encrypted call: both sides decrypt video and chat', async ({ br
   await expect(adaChat).toContainText('secret hello', { timeout: 15_000 });
   await expect(adaChat).not.toContainText("Couldn't decrypt");
 });
+
+/** Ada starts a meeting (as host) and Bob joins it. */
+async function meeting(browser: Browser) {
+  const ada = await person(browser);
+  await ada.goto('/');
+  await ada.getByRole('button', { name: 'New meeting' }).click();
+  await expect(ada).toHaveURL(/\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
+  const url = ada.url();
+  await join(ada, url, 'Ada');
+  const bob = await person(browser);
+  await join(bob, url, 'Bob');
+  await seesVideoOf(ada, 'Bob');
+  return { ada, bob, url };
+}
+
+const notice = (page: Page, text: string | RegExp) => page.locator('.notices .notice', { hasText: text });
+
+async function openPeople(page: Page) {
+  await page.locator('button[title="People in this meeting"]').click();
+  const panel = page.getByRole('complementary', { name: 'People' });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+test('raised hands, reactions and host tools: spotlight, mute all, ask to unmute', async ({ browser }) => {
+  const { ada, bob } = await meeting(browser);
+
+  await bob.getByRole('button', { name: 'Raise your hand' }).click();
+  await expect(notice(ada, 'Bob raised their hand')).toBeVisible({ timeout: 15_000 });
+
+  await bob.getByRole('button', { name: 'Send a reaction' }).click();
+  await bob.getByRole('button', { name: 'React 🎉' }).click();
+  await expect(ada.locator('.reaction', { hasText: 'Bob' })).toBeVisible({ timeout: 15_000 });
+
+  const people = await openPeople(ada);
+  const bobRow = people.locator('.person', { hasText: 'Bob' });
+  await bobRow.getByRole('button', { name: 'Spotlight' }).click();
+  await expect(notice(bob, 'Ada put you in the spotlight')).toBeVisible({ timeout: 15_000 });
+
+  await expect(bob.getByRole('button', { name: 'Mute microphone' })).toBeVisible();
+  await people.getByRole('button', { name: /Mute all/ }).click();
+  await expect(bob.getByRole('button', { name: 'Unmute microphone' })).toBeVisible({ timeout: 15_000 });
+
+  await bobRow.getByRole('button', { name: 'Ask to unmute' }).click();
+  const ask = bob.getByRole('alertdialog', { name: 'Request to unmute' });
+  await expect(ask).toContainText('Ada is asking you to unmute', { timeout: 15_000 });
+  await ask.getByRole('button', { name: 'Unmute' }).click();
+  await expect(bob.getByRole('button', { name: 'Mute microphone' })).toBeVisible();
+  await expect(bobRow.getByLabel('Microphone on')).toBeVisible({ timeout: 15_000 });
+});
+
+test('polls: the host asks, a guest votes, the host sees the result', async ({ browser }) => {
+  const { ada, bob } = await meeting(browser);
+
+  await ada.getByRole('button', { name: 'Polls', exact: true }).click();
+  const adaPolls = ada.getByRole('complementary', { name: 'Polls' });
+  await adaPolls.getByRole('button', { name: /New poll/ }).click();
+  await adaPolls.getByLabel('Question').fill('Ship on which day?');
+  await adaPolls.getByLabel('Answer 1').fill('Tuesday');
+  await adaPolls.getByLabel('Answer 2').fill('Friday');
+  await adaPolls.getByRole('button', { name: 'Start poll' }).click();
+
+  await bob.getByRole('button', { name: /^Polls, 1 new/ }).click({ timeout: 15_000 });
+  const bobPolls = bob.getByRole('complementary', { name: 'Polls' });
+  await expect(bobPolls).toContainText('Ship on which day?');
+  await bobPolls.getByRole('button', { name: /Tuesday/ }).click();
+  await expect(bobPolls.getByRole('button', { name: /Tuesday/ })).toHaveAttribute('aria-pressed', 'true');
+
+  await expect(adaPolls).toContainText('1 vote', { timeout: 15_000 });
+});
+
+test('whiteboard: opens for everyone and drawings appear on the other screen', async ({ browser }) => {
+  const { ada, bob } = await meeting(browser);
+
+  await ada.getByRole('button', { name: 'Open whiteboard' }).click();
+  await expect(notice(bob, 'Ada opened the whiteboard')).toBeVisible({ timeout: 15_000 });
+  const bobCanvas = bob.locator('.excalidraw canvas').first();
+  await expect(bobCanvas).toBeVisible({ timeout: 30_000 });
+  const adaCanvas = ada.locator('.excalidraw canvas').last();
+  await expect(adaCanvas).toBeVisible({ timeout: 30_000 });
+  await bob.waitForTimeout(1500);
+  const before = await bobCanvas.screenshot();
+
+  // Draw a rectangle on Ada's board.
+  const box = (await adaCanvas.boundingBox())!;
+  await ada.keyboard.press('r');
+  await ada.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await ada.mouse.down();
+  await ada.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6, { steps: 8 });
+  await ada.mouse.up();
+
+  await expect.poll(async () => Buffer.compare(before, await bobCanvas.screenshot()) !== 0, { timeout: 20_000 }).toBe(true);
+});
+
+test('waiting room: a new guest waits until the host admits them', async ({ browser }) => {
+  const { ada, url } = await meeting(browser);
+
+  const people = await openPeople(ada);
+  await people.getByRole('checkbox', { name: /Waiting room/ }).check();
+  await expect(notice(ada, 'Waiting room on')).toBeVisible({ timeout: 10_000 });
+
+  const carol = await person(browser);
+  await carol.goto(url);
+  await carol.getByPlaceholder('e.g. Ada Lovelace').fill('Carol');
+  await carol.getByRole('button', { name: 'Join now' }).click();
+  await expect(carol.getByText('Waiting for the host to let you in')).toBeVisible({ timeout: 15_000 });
+
+  await expect(people.locator('.person', { hasText: 'Carol' })).toBeVisible({ timeout: 15_000 });
+  await people.locator('.person', { hasText: 'Carol' }).getByRole('button', { name: 'Admit' }).click();
+  await expect(carol.locator('.grid-wrap')).toBeVisible({ timeout: 30_000 });
+  await seesVideoOf(carol, 'Ada');
+});
+
+test('screen sharing reaches the other person', async ({ browser }) => {
+  const { ada, bob } = await meeting(browser);
+  await bob.getByRole('button', { name: 'Share your screen' }).click();
+  const screen = ada.locator('.tile.screen video');
+  await expect(screen).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => screen.evaluate((v: HTMLVideoElement) => v.videoWidth), { timeout: 30_000 }).toBeGreaterThan(0);
+  await bob.getByRole('button', { name: 'Stop sharing your screen' }).click();
+  await expect(ada.locator('.tile.screen')).toHaveCount(0, { timeout: 20_000 });
+});
