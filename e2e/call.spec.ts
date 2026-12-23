@@ -164,8 +164,8 @@ test('raised hands, reactions and host tools: spotlight, mute all, ask to unmute
   await bob.getByRole('button', { name: 'Raise your hand' }).click();
   await expect(notice(ada, 'Bob raised their hand')).toBeVisible({ timeout: 15_000 });
 
-  await bob.getByRole('button', { name: 'Send a reaction' }).click();
-  await bob.getByRole('button', { name: 'React 🎉' }).click();
+  await bob.getByRole('button', { name: 'Reactions', exact: true }).click();
+  await bob.getByRole('menu', { name: 'Send a reaction' }).getByRole('menuitem', { name: 'React 🎉' }).or(bob.getByRole('button', { name: 'React 🎉' })).first().click();
   await expect(ada.locator('.reaction', { hasText: 'Bob' })).toBeVisible({ timeout: 15_000 });
 
   const people = await openPeople(ada);
@@ -232,7 +232,8 @@ test('waiting room: a new guest waits until the host admits them', async ({ brow
   const { ada, url } = await meeting(browser);
 
   const people = await openPeople(ada);
-  await people.getByRole('checkbox', { name: /Waiting room/ }).check();
+  await people.locator('label.switch', { hasText: 'Waiting room' }).click(); // the switch hides its checkbox
+  await expect(people.getByRole('checkbox', { name: /Waiting room/ })).toBeChecked();
   await expect(notice(ada, 'Waiting room on')).toBeVisible({ timeout: 10_000 });
 
   const carol = await person(browser);
