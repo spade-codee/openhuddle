@@ -234,7 +234,7 @@ test('waiting room: a new guest waits until the host admits them', async ({ brow
   const people = await openPeople(ada);
   await people.locator('label.switch', { hasText: 'Waiting room' }).click(); // the switch hides its checkbox
   await expect(people.getByRole('checkbox', { name: /Waiting room/ })).toBeChecked();
-  await expect(notice(ada, 'Waiting room on')).toBeVisible({ timeout: 10_000 });
+  await expect(people).toContainText('Waiting room on', { timeout: 10_000 });
 
   const carol = await person(browser);
   await carol.goto(url);
