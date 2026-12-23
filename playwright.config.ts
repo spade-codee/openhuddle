@@ -15,7 +15,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     permissions: ['camera', 'microphone'],
     launchOptions: {
-      args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
+      args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--auto-select-desktop-capture-source=Entire screen'],
       // Use a system Chrome if you don't want Playwright's download: CHROME_PATH=/path/to/chrome
       executablePath: process.env.CHROME_PATH || undefined,
     },
