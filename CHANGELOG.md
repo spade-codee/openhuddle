@@ -4,6 +4,9 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [Unreleased]
 
+### Security
+- Joining and scheduling accept meeting codes only. Breakout rooms can be entered only from inside the meeting.
+
 ### Added
 - More real-call tests: raised hands, reactions, spotlight, mute all, ask to unmute, polls, whiteboard drawing, the waiting room and screen sharing now run between two browsers on a real LiveKit server.
 
