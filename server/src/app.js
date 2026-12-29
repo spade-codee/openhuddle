@@ -71,6 +71,9 @@ import { PollStore, hostView, summary } from './polls.js';
 import { WhiteboardStore } from './whiteboard.js';
 
 export const ROOM_RE = /^[a-z0-9][a-z0-9-]{2,63}$/;
+// "--" separates a meeting from its breakout rooms, which have their own checks in
+// /api/me/breakout-token. The public endpoints must only ever accept meeting codes.
+const isMeetingCode = (room) => ROOM_RE.test(room) && !room.includes('--');
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz'; // no i/l/o, easy to read aloud
 
 export function newRoomCode() {
@@ -182,7 +185,7 @@ export function createApp({
   const MAX_AHEAD_MS = 90 * 24 * 3600e3;
   app.post('/api/schedule', (req, res) => {
     const { room, hostKey, startsAt, passcode, waitingRoom, e2ee } = req.body || {};
-    if (typeof room !== 'string' || !ROOM_RE.test(room)) return res.status(400).json({ error: 'Invalid meeting code.' });
+    if (typeof room !== 'string' || !isMeetingCode(room)) return res.status(400).json({ error: 'Invalid meeting code.' });
     if (typeof hostKey !== 'string' || !safeEqual(hostKey, hostKeyFor(apiSecret, room))) {
       return res.status(403).json({ error: 'Only the person who created this meeting can schedule it.' });
     }
@@ -208,8 +211,8 @@ export function createApp({
     const name = cleanName(req.body?.name);
     const hostKey = req.body?.hostKey;
 
-    if (!ROOM_RE.test(room)) {
-      return res.status(400).json({ error: 'Meeting code must be 3–64 letters, numbers or dashes.' });
+    if (!isMeetingCode(room)) {
+      return res.status(400).json({ error: 'Meeting code must be 3–64 letters, numbers or single dashes.' });
     }
     if (!name) return res.status(400).json({ error: 'Please enter your name.' });
 
