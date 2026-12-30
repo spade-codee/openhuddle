@@ -4,6 +4,8 @@ All notable changes to this project are documented here. This project follows [S
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-30
+
 ### Security
 - Joining and scheduling accept meeting codes only. Breakout rooms can be entered only from inside the meeting.
 
